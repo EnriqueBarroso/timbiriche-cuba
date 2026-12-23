@@ -9,7 +9,23 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/api/", "/editar/", "/mis-publicaciones"],
+        // Solo páginas privadas o personales. "$" limita la regla a la ruta
+        // exacta, para no bloquear tiendas cuyo slug empiece igual.
+        disallow: [
+          "/admin",
+          "/api/",
+          "/editar/",
+          "/mis-publicaciones",
+          "/perfil",
+          "/favoritos",
+          "/carrito",
+          "/checkout",
+          "/vender/nuevo",
+          "/vendedor/dashboard$",
+          "/vendedor/productos$",
+          "/vendedor/*/editar",
+          "/vendedor/*/productos",
+        ],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
