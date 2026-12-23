@@ -266,7 +266,7 @@ export async function toggleFollowAction(businessId: string) {
   if (user.id === businessId) return { error: "No puedes seguirte a ti mismo" };
 
   const token = await getToken();
-  const result = await apiToggleFollow(businessId, user.id, token ?? undefined);
+  const result = await apiToggleFollow(businessId, token ?? undefined);
   revalidatePath(`/product/[id]`);
   return result;
 }
@@ -293,12 +293,12 @@ export async function injectMenuHacker(jsonData: string) {
   const data = JSON.parse(jsonData);
   const { emailDueño, platos } = data;
 
-  const business = await getBusinessByEmail(emailDueño);
+  const token = await getToken();
+  const business = await getBusinessByEmail(emailDueño, token ?? undefined);
   if (!business) throw new Error(`No se encontró ningún vendedor con el email: ${emailDueño}`);
   if (!business.isRestaurant)
     throw new Error("¡Cuidado! Este usuario está registrado como tienda, no como restaurante.");
 
-  const token = await getToken();
   let count = 0;
   for (const plato of platos) {
     await apiCreateProduct({

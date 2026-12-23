@@ -58,11 +58,12 @@ export interface ProductInBusiness {
   images: ProductImage[];
 }
 
+// Vista pública de un negocio: la API no incluye `email` ni `ownerUserId`, y
+// `zelleEmail` llega como null si el negocio no acepta Zelle.
 export interface ApiBusiness {
   id: string;
   storeName: string;
   description: string | null;
-  email: string;
   slug: string | null;
   isWholesale: boolean;
   avatar: string | null;
@@ -84,6 +85,13 @@ export interface ApiBusiness {
     followers: number;
     products: number;
   };
+}
+
+// Vista completa: solo para el dueño (/businesses/me) o el admin
+// (/businesses/admin y /businesses/email/:email).
+export interface ApiBusinessPrivate extends ApiBusiness {
+  email: string;
+  ownerUserId: string;
 }
 
 export interface ApiFollowing {
@@ -353,18 +361,41 @@ export async function getBusinessBySlug(slug: string): Promise<ApiBusiness> {
 
 // Lookup por email de contacto del negocio (no del usuario autenticado): úsalo
 // solo cuando el email en sí es el dato conocido (p. ej. herramientas de
-// admin). Para resolver "el negocio del usuario actual" usa getBusinessByOwnerId.
-export async function getBusinessByEmail(email: string): Promise<ApiBusiness | null> {
+// admin). La API exige token de administrador. Para resolver "el negocio del
+// usuario actual" usa getBusinessByOwnerId o getMyBusiness.
+export async function getBusinessByEmail(
+  email: string,
+  token?: string,
+): Promise<ApiBusinessPrivate | null> {
   if (!email) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/email/${encodeURIComponent(email)}`);
+    return await apiFetch<ApiBusinessPrivate>(`/businesses/email/${encodeURIComponent(email)}`, {
+      token,
+    });
   } catch (error: unknown) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
 }
 
-// Resuelve el negocio del usuario de Clerk autenticado vía Business.ownerUserId.
+// Negocio completo del usuario del token (incluye email y el zelleEmail
+// guardado aunque Zelle esté desactivado). null si el usuario no tiene negocio.
+export async function getMyBusiness(token: string): Promise<ApiBusinessPrivate | null> {
+  try {
+    return await apiFetch<ApiBusinessPrivate>('/businesses/me', { token });
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+// Listado completo con datos privados. La API exige token de administrador.
+export async function getBusinessesAdmin(token?: string): Promise<ApiBusinessPrivate[]> {
+  return apiFetch<ApiBusinessPrivate[]>('/businesses/admin', { token });
+}
+
+// Resuelve el negocio de un usuario de Clerk vía Business.ownerUserId. Devuelve
+// la vista pública: sirve cuando solo hacen falta id/slug (p. ej. en Navbar).
 export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness | null> {
   if (!userId) return null;
   try {
@@ -392,18 +423,17 @@ export async function updateBusiness(
   });
 }
 
-export async function getFollowing(userId: string): Promise<ApiFollowing[]> {
-  return apiFetch<ApiFollowing[]>(`/businesses/following?userId=${encodeURIComponent(userId)}`);
+// La API toma el usuario del token, tanto aquí como en toggleFollow.
+export async function getFollowing(token?: string): Promise<ApiFollowing[]> {
+  return apiFetch<ApiFollowing[]>('/businesses/following', { token });
 }
 
 export async function toggleFollow(
   businessId: string,
-  followerId: string,
   token?: string,
 ): Promise<{ isFollowing: boolean }> {
   return apiFetch<{ isFollowing: boolean }>(`/businesses/${businessId}/follow`, {
     method: 'POST',
-    body: JSON.stringify({ followerId }),
     token,
   });
 }

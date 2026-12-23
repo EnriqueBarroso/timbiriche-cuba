@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getBusinessBySlug, getBusinessByOwnerId, updateBusiness as apiUpdateBusiness } from "@/lib/api";
+import { getBusinessesAdmin, getMyBusiness, updateBusiness as apiUpdateBusiness } from "@/lib/api";
 import { Save, ArrowLeft, Clock, MapPin, Store, DollarSign, Wallet } from "lucide-react";
 import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
@@ -11,16 +11,23 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
   const user = await currentUser();
   const userEmail = user?.emailAddresses[0]?.emailAddress;
 
-  const [business, currentBusiness] = await Promise.all([
-    getBusinessBySlug(slug).catch(() => null),
-    user ? getBusinessByOwnerId(user.id) : Promise.resolve(null),
-  ]);
+  const { getToken } = await auth();
+  const token = await getToken();
+  if (!user || !token) redirect("/");
+
+  // El formulario necesita los datos completos: la vista pública oculta el
+  // zelleEmail cuando Zelle está desactivado y al guardar se perdería. Si la
+  // API falla se deja propagar el error, para no mostrar un formulario vacío.
+  const ownBusiness = await getMyBusiness(token);
+  let business = ownBusiness?.slug === slug ? ownBusiness : null;
+
+  if (!business) {
+    if (!isAdmin(userEmail)) redirect("/");
+    const allBusinesses = await getBusinessesAdmin(token);
+    business = allBusinesses.find((b) => b.slug === slug) ?? null;
+  }
 
   if (!business) notFound();
-
-  if (!isAdmin(userEmail) && currentBusiness?.id !== business.id) {
-    redirect("/");
-  }
 
   const businessId = business.id;
 

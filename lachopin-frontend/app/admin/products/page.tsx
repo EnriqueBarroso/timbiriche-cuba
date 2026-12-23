@@ -1,6 +1,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { getBusinesses, getProductsPage, deleteProduct, updateProduct } from "@/lib/api";
+import { getProductsPage, deleteProduct, updateProduct } from "@/lib/api";
+import { getAdminBusinesses } from "@/app/admin/getAdminBusinesses";
 import { formatPrice } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
 import { Trash2, PackagePlus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -21,7 +22,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   const currentPage = Math.max(1, Number(page) || 1);
 
   const [allBusinesses, productsPage] = await Promise.all([
-    getBusinesses().catch(() => []),
+    getAdminBusinesses(),
     getProductsPage({ page: currentPage, limit: PAGE_SIZE, businessId: businessId || undefined }).catch(() => ({
       products: [],
       total: 0,
