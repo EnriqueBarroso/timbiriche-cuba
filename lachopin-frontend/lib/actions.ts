@@ -360,17 +360,14 @@ export async function createBusinessAdmin(data: {
   await requireAdmin();
 
   const token = await getToken();
-  const { business } = await apiCreateBusiness({
+  await apiCreateBusiness({
     storeName: data.storeName,
     email: data.email,
     phoneNumber: data.phoneNumber || undefined,
     description: data.description || undefined,
-  }, token ?? undefined);
-
-  await updateBusiness(business.id, {
     isVerified: true,
-    ...(data.isRestaurant && { isRestaurant: true }),
-    ...(data.isWholesale && { isWholesale: true }),
+    isRestaurant: data.isRestaurant ?? false,
+    isWholesale: data.isWholesale ?? false,
   }, token ?? undefined);
 
   revalidatePath("/admin");

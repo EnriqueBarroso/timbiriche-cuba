@@ -331,6 +331,7 @@ export interface CreateBusinessPayload {
   isRestaurant?: boolean;
   description?: string;
   isVerified?: boolean;
+  isWholesale?: boolean;
 }
 
 export async function createBusiness(
