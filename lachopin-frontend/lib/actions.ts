@@ -22,7 +22,6 @@ import {
   getProductsPage,
   getPromotedProducts as apiGetPromotedProducts,
   getFlashOffers as apiGetFlashOffers,
-  getBusinesses,
   getBusinessByEmail,
   getBusinessByOwnerId,
   getBusinessProducts,
@@ -374,17 +373,6 @@ export async function createBusinessAdmin(data: {
   revalidatePath("/admin/businesses");
   revalidatePath("/admin/products");
   return { success: true, message: "Vendedor creado correctamente." };
-}
-
-export async function getGroupedBusinesses() {
-  try {
-    const businesses = await getBusinesses({ isFeatured: true });
-    return businesses
-      .filter((s) => s.products && s.products.length > 0)
-      .sort((a, b) => b._count.products - a._count.products);
-  } catch {
-    return [];
-  }
 }
 
 export async function toggleBusinessFeaturedStatus(businessId: string) {
