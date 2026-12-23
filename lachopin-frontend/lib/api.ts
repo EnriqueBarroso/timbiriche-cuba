@@ -180,6 +180,18 @@ interface ApiFetchOptions extends Omit<RequestInit, 'headers'> {
   token?: string;
 }
 
+// Error HTTP de la API. Para distinguir casos (p. ej. 404) se compara `status`,
+// nunca el texto del mensaje: ese viene del body y puede cambiar.
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> {
   const { token, headers: extraHeaders, ...init } = options ?? {};
   const url = `${BASE_URL}${path}`;
@@ -202,11 +214,12 @@ async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> 
     let message = `Error ${res.status} en ${path}`;
     try {
       const body = await res.json();
-      if (body?.message) message = body.message;
+      // El ValidationPipe de NestJS devuelve `message` como array de textos
+      if (body?.message) message = [body.message].flat().join(', ');
     } catch {
       // response without JSON body — use default message
     }
-    throw new Error(message);
+    throw new ApiError(res.status, message);
   }
 
   return res.json() as Promise<T>;
@@ -346,7 +359,7 @@ export async function getBusinessByEmail(email: string): Promise<ApiBusiness | n
   try {
     return await apiFetch<ApiBusiness>(`/businesses/email/${encodeURIComponent(email)}`);
   } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes('404')) return null;
+    if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
 }
@@ -357,7 +370,7 @@ export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness 
   try {
     return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`);
   } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes('404')) return null;
+    if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
 }
