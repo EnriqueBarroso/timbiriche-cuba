@@ -1,6 +1,7 @@
 import { Eye, Shield, Database, Cookie, UserCheck, Trash2, Mail, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import type { Metadata } from "next";
+import { LACHOPIN_WHATSAPP_DISPLAY, getLaChopinWhatsAppUrl } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Política de Privacidad",
@@ -272,8 +273,8 @@ export default function PrivacidadPage() {
                   privacidad@lachopin.com
                 </a>
                 <p className="font-bold mt-4 mb-2">WhatsApp:</p>
-                <a href="https://wa.me/1234567890" className="text-blue-600 hover:underline">
-                  +53 1234 5678
+                <a href={getLaChopinWhatsAppUrl()} className="text-blue-600 hover:underline">
+                  {LACHOPIN_WHATSAPP_DISPLAY}
                 </a>
               </div>
             </div>

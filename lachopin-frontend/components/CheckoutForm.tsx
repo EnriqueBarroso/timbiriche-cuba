@@ -5,6 +5,7 @@ import { z } from "zod";
 import { useCart } from "@/contexts/CartContext"; // 👈 Importamos el carrito
 import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
+import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 
 // Validaciones para Cuba
 const checkoutSchema = z.object({
@@ -70,10 +71,6 @@ export default function CheckoutForm() {
     }
 
     // 3. LOGICA DE WHATSAPP REAL 🟢
-    
-    // ⚠️ IMPORTANTE: Pon aquí tu número de teléfono (Admin) con código de país
-    // O usa una variable de entorno: process.env.NEXT_PUBLIC_ADMIN_PHONE
-    const ADMIN_PHONE = "5300000000"; // <--- ¡CAMBIA ESTO POR TU NÚMERO!
 
     // Construimos el mensaje (Ticket de compra)
     let message = `*¡NUEVO PEDIDO DE TIMBIRICHE!* 🇨🇺\n\n`;
@@ -94,7 +91,7 @@ export default function CheckoutForm() {
     message += `\n\n_Enviado desde la web de LaChopin_`;
 
     // 4. Redirigir a WhatsApp
-    const whatsappUrl = `https://wa.me/${ADMIN_PHONE}?text=${encodeURIComponent(message)}`;
+    const whatsappUrl = getLaChopinWhatsAppUrl(message);
     
     // Abrimos en nueva pestaña
     window.open(whatsappUrl, '_blank');

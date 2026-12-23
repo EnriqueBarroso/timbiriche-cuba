@@ -2,6 +2,7 @@
 
 import { Resend } from "resend";
 import { ContactTemplate } from "@/components/emails/ContactTemplate";
+import { LACHOPIN_CONTACT_EMAIL } from "@/lib/contact";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -16,9 +17,9 @@ export async function sendContactEmail(formData: FormData) {
 
   try {
     const { data, error } = await resend.emails.send({
-      // Cambiar a "LaChopin <hola@lachopin.com>" cuando verifiques tu dominio en Resend
+      // Cambiar a un remitente de lachopin.com cuando verifiques tu dominio en Resend
       from: "LaChopin <onboarding@resend.dev>",
-      to: ["hola@lachopin.com"],
+      to: [LACHOPIN_CONTACT_EMAIL],
       replyTo: email,
       subject: `Nuevo mensaje de ${name}`,
       react: <ContactTemplate name={name} email={email} message={message} />,

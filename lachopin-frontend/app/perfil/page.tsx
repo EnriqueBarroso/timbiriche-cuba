@@ -1,10 +1,10 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { getBusinessByOwnerId } from "@/lib/api";
+import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 import { redirect } from "next/navigation";
 import { MessageCircle, Store } from "lucide-react";
 
-const WHATSAPP_URL =
-  "https://wa.me/34666953174?text=Hola%2C%20quiero%20información%20sobre%20tener%20mi%20tienda%20en%20LaChopin";
+const WHATSAPP_URL = getLaChopinWhatsAppUrl("Hola, quiero información sobre tener mi tienda en LaChopin");
 
 export const dynamic = "force-dynamic";
 

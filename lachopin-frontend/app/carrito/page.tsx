@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Trash2, ArrowLeft, MessageCircle, ShoppingBag, Plus, Minus } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
+import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 
 export default function CartPage() {
   const { items, removeItem, updateQuantity, cartTotal, clearCart } = useCart();
@@ -24,8 +25,7 @@ export default function CartPage() {
     message += `\n💰 *TOTAL ESTIMADO: $${safeTotal.toFixed(2)}*`;
     message += `\n\nQuedo a la espera para coordinar la entrega. Gracias!`;
 
-    const adminPhone = "5300000000"; 
-    return `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`;
+    return getLaChopinWhatsAppUrl(message);
   };
 
   // Estado vacío
