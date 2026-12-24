@@ -1,7 +1,7 @@
-import { getProductById, getBusinessProducts, getProducts, recordProductView } from '@/lib/api'
+import { getBusinessByOwnerId, getProductById, getBusinessProducts, getProducts, recordProductView } from '@/lib/api'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, MessageCircle, Edit, Trash2, MapPin, Wallet, Info, Eye } from 'lucide-react' // Añadimos Eye
+import { ChevronLeft, MessageCircle, Edit, Package, MapPin, Wallet, Info, Eye } from 'lucide-react' // Añadimos Eye
 import ProductImageGallery from '@/components/ProductImageGallery'
 import FavoriteButton from "@/components/FavoriteButton"
 import ShareButton from "@/components/ShareButton"
@@ -9,7 +9,7 @@ import FollowButton from "@/components/FollowButton"
 import ProductJsonLd from "@/components/ProductJsonLd"
 import { Metadata } from "next"
 import { currentUser } from "@clerk/nextjs/server"
-import { deleteProduct, checkIfFollowing } from '@/lib/actions'
+import { checkIfFollowing } from '@/lib/actions'
 import { formatPrice, optimizeImage } from '@/lib/utils'
 import { ProductCard } from '@/components/ProductCard'
 
@@ -74,7 +74,8 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductById(id).catch(() => null);
   if (!product) return notFound();
 
-  const isOwner = user?.emailAddresses[0]?.emailAddress === product.business?.storeName;
+  const ownBusiness = user ? await getBusinessByOwnerId(user.id).catch(() => null) : null;
+  const isOwner = !!ownBusiness && ownBusiness.id === product.businessId;
 
   const [businessProducts, categoryProducts] = await Promise.all([
     product.businessId ? getBusinessProducts(product.businessId) : Promise.resolve([]),
@@ -290,17 +291,14 @@ export default async function ProductPage({ params }: Props) {
 
           {isOwner ? (
             <>
-              <form action={async () => { "use server"; await deleteProduct(product.id); }} className="flex-1">
-                <button className="w-full bg-red-50 text-red-600 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 border border-red-200 active:bg-red-100 transition-colors">
-                  <Trash2 size={20} />
-                  <span className="text-sm md:text-base">Borrar</span>
-                </button>
-              </form>
-              <Link href={`/editar/${product.id}`} className="flex-1">
-                <button className="w-full bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
-                  <Edit size={20} />
-                  <span className="text-sm md:text-base">Editar</span>
-                </button>
+              {/* Borrar se hace desde el panel, que pide confirmación. */}
+              <Link href={`/vendedor/${ownBusiness?.slug}/productos`} className="flex-1 bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
+                <Package size={20} />
+                <span className="text-sm md:text-base">Mis productos</span>
+              </Link>
+              <Link href={`/vendedor/${ownBusiness?.slug}/productos/${product.id}/editar`} className="flex-1 bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
+                <Edit size={20} />
+                <span className="text-sm md:text-base">Editar</span>
               </Link>
             </>
           ) : (
