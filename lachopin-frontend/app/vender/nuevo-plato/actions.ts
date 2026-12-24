@@ -1,7 +1,8 @@
 "use server";
 
-import { getBusinessByOwnerId, createProduct } from "@/lib/api";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { createProduct } from "@/lib/api";
+import { getManageableBusiness } from "@/lib/business-access";
+import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { v2 as cloudinary } from "cloudinary";
@@ -12,12 +13,10 @@ cloudinary.config({
   api_secret: process.env.CLOUDINARY_API_SECRET,
 });
 
-export async function createFoodProduct(formData: FormData) {
-  const user = await currentUser();
-  if (!user) throw new Error("No autorizado");
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) throw new Error("Vendedor no encontrado");
+export async function createFoodProduct(businessSlug: string, formData: FormData) {
+  if (!businessSlug) throw new Error("Falta el negocio");
+  const business = await getManageableBusiness(businessSlug);
+  if (!business) throw new Error("No tienes permiso para publicar en este negocio");
 
   let finalImageUrl = "/placeholder.png";
   const file = formData.get("file") as File;
@@ -54,11 +53,11 @@ export async function createFoodProduct(formData: FormData) {
       images: [finalImageUrl],
     }, token ?? undefined);
 
-    revalidatePath("/mis-publicaciones");
+    revalidatePath(`/vendedor/${businessSlug}/productos`);
   } catch (error) {
     console.error("Error al crear el plato:", error);
     throw new Error("No se pudo crear el plato. Revisa la consola.");
   }
 
-  redirect("/mis-publicaciones");
+  redirect(`/vendedor/${businessSlug}/productos`);
 }

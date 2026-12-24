@@ -3,6 +3,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/utils";
+import { getManageableBusiness, getManageableProduct } from "@/lib/business-access";
 
 async function getToken(): Promise<string | null> {
   const { getToken: clerkGetToken } = await auth();
@@ -126,27 +127,19 @@ export async function getMyProducts() {
 
 // 3. BORRAR PRODUCTO
 export async function deleteProduct(productId: string) {
-  const user = await currentUser();
-  if (!user) return { error: "No autorizado" };
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) return { error: "No se encontró perfil de vendedor" };
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) {
-    return { error: "No tienes permiso para borrar este producto" };
-  }
+  const product = await getManageableProduct(productId);
+  if (!product) return { error: "No tienes permiso para borrar este producto" };
 
   const token = await getToken();
   await apiDeleteProduct(productId, token ?? undefined);
   revalidatePath("/");
   revalidatePath("/mis-publicaciones");
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
   return { success: true };
 }
 
-// 4. CREAR PRODUCTO
-export async function createProduct(data: {
+// 4. CREAR PRODUCTO (en el negocio del panel `businessSlug`)
+export async function createProduct(businessSlug: string, data: {
   title: string;
   price: number;
   currency: string;
@@ -155,12 +148,9 @@ export async function createProduct(data: {
   images: string[];
   isFlashOffer: boolean;
 }) {
-  const user = await currentUser();
-  if (!user) throw new Error("Debes iniciar sesión");
-
-  const business = await getBusinessByOwnerId(user.id);
-
-  if (!business) throw new Error("Debes configurar tu perfil antes de publicar");
+  if (!businessSlug) throw new Error("Falta el negocio");
+  const business = await getManageableBusiness(businessSlug);
+  if (!business) throw new Error("No tienes permiso para publicar en este negocio");
 
   const token = await getToken();
   await apiCreateProduct({
@@ -189,14 +179,8 @@ export async function updateProduct(productId: string, data: {
   isFlashOffer?: boolean;
   images?: string[];
 }) {
-  const user = await currentUser();
-  if (!user) throw new Error("No autorizado");
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) throw new Error("No se encontró perfil de vendedor");
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No tienes permiso");
 
   const token = await getToken();
   await apiUpdateProduct(productId, data, token ?? undefined);
@@ -204,29 +188,24 @@ export async function updateProduct(productId: string, data: {
   revalidatePath("/mis-publicaciones");
   revalidatePath(`/product/${productId}`);
   revalidatePath("/");
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
 }
 
 // 6. ACTUALIZAR PERFIL
+// La foto de Clerk solo rellena un logo vacío: nunca pisa el que puso el dueño.
 export async function syncUserAction() {
   const user = await currentUser();
   if (!user) return;
   const business = await getBusinessByOwnerId(user.id);
-  if (business) {
+  if (business && !business.avatar) {
     const token = await getToken();
     await updateBusiness(business.id, { avatar: user.imageUrl }, token ?? undefined);
   }
 }
 
 export async function toggleProductStatus(productId: string) {
-  const user = await currentUser();
-  if (!user) throw new Error("No autorizado");
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) throw new Error("No se encontró perfil de vendedor");
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No tienes permiso");
 
   const newStatus = !product.isSold;
   const token = await getToken();
@@ -234,7 +213,7 @@ export async function toggleProductStatus(productId: string) {
   revalidatePath("/mis-publicaciones");
   revalidatePath("/");
   revalidatePath(`/product/${productId}`);
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
   return { success: true, isSold: newStatus };
 }
 

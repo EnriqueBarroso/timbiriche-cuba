@@ -55,7 +55,7 @@ export default async function BusinessProductsPage({ params }: Props) {
 
         <div className="px-5 mb-5">
           <Link
-            href={business.isRestaurant ? "/vender/nuevo-plato" : `/vendedor/${slug}/productos/nuevo`}
+            href={business.isRestaurant ? `/vender/nuevo-plato?negocio=${slug}` : `/vendedor/${slug}/productos/nuevo`}
             className="w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-2xl font-black text-base shadow-lg active:scale-[0.98] transition-all hover:brightness-105"
             style={{ backgroundColor: TERRACOTTA }}
           >
