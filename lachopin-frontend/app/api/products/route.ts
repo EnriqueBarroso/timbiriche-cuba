@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const result = await createProduct({
       title,
       description: description || "",
-      price: parseFloat(price) * 100,
+      price: parseFloat(price),
       category,
       businessId: business.id,
       images: [imageUrl],

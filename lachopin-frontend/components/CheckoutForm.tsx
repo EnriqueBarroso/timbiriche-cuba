@@ -73,7 +73,7 @@ export default function CheckoutForm() {
     // 3. LOGICA DE WHATSAPP REAL 🟢
 
     // Construimos el mensaje (Ticket de compra)
-    let message = `*¡NUEVO PEDIDO DE TIMBIRICHE!* 🇨🇺\n\n`;
+    let message = `*¡NUEVO PEDIDO DE LACHOPIN!* 🇨🇺\n\n`;
     
     message += `👤 *Cliente:* ${formData.recipientName}\n`;
     message += `📞 *Contacto:* ${formData.phone}\n`;

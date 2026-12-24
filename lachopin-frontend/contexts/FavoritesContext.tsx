@@ -37,6 +37,9 @@ export function FavoritesProvider({ children }: { children: React.ReactNode }) {
     try {
       const saved = localStorage.getItem("timbiriche-favorites");
       if (saved) {
+        // localStorage solo existe en el navegador: se lee tras montar para no
+        // romper la hidratación.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setFavorites(JSON.parse(saved));
       }
     } catch (error) {

@@ -39,6 +39,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     try {
       const savedCart = localStorage.getItem("timbiriche-cart");
       if (savedCart) {
+        // localStorage solo existe en el navegador: se lee tras montar para no
+        // romper la hidratación.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setItems(JSON.parse(savedCart));
       }
     } catch (error) {
