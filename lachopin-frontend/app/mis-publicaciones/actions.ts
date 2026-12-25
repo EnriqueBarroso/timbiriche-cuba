@@ -14,6 +14,7 @@ export async function toggleProductAvailability(id: string, wantToBeAvailable: b
     // También usado desde /vendedor/[slug]/productos (AvailabilityToggle) —
     // sin esto esa página quedaba con datos viejos en caché tras la mutación.
     revalidatePath("/vendedor/[slug]/productos", "page");
+    revalidatePath("/admin/products");
     return { success: true };
   } catch (error) {
     console.error("ERROR CRÍTICO EN ACCIÓN:", error);
