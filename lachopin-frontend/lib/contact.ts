@@ -5,6 +5,8 @@
 export const LACHOPIN_WHATSAPP_NUMBER = "34666953174";
 export const LACHOPIN_WHATSAPP_DISPLAY = "+34 666 95 31 74";
 export const LACHOPIN_CONTACT_EMAIL = "contacto@lachopin.com";
+// Remitente de los correos automáticos. El dominio está verificado en Resend.
+export const LACHOPIN_EMAIL_SENDER = "LaChopin Web <web@lachopin.com>";
 
 /** Normalizes a seller phone to wa.me format only when it has a valid international shape. */
 export function getWhatsAppNumberCandidate(phoneNumber: unknown): string | null {

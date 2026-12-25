@@ -2,7 +2,7 @@
 
 import { Resend } from "resend";
 import { ContactTemplate } from "@/components/emails/ContactTemplate";
-import { LACHOPIN_CONTACT_EMAIL } from "@/lib/contact";
+import { LACHOPIN_CONTACT_EMAIL, LACHOPIN_EMAIL_SENDER } from "@/lib/contact";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -17,7 +17,7 @@ export async function sendContactEmail(formData: FormData) {
 
   try {
     const { error } = await resend.emails.send({
-      from: "LaChopin <onboarding@resend.dev>",
+      from: LACHOPIN_EMAIL_SENDER,
       to: [LACHOPIN_CONTACT_EMAIL],
       replyTo: email,
       subject: `Nuevo mensaje de ${name}`,
