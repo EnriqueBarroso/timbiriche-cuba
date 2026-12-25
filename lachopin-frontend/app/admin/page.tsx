@@ -1,16 +1,18 @@
-import { getBusinesses, getProducts, getProductsPage } from "@/lib/api";
+import { getProducts, getProductsPage } from "@/lib/api";
+import { getAdminBusinesses } from "@/app/admin/getAdminBusinesses";
 import { formatPrice } from "@/lib/utils";
 import { Store, PackagePlus, ShieldAlert, Package } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
-  const [allBusinesses, pendingBusinesses, recentProducts, productsPage] = await Promise.all([
-    getBusinesses().catch(() => []),
-    getBusinesses({ isVerified: false }).catch(() => []),
+  const [allBusinesses, recentProducts, productsPage] = await Promise.all([
+    getAdminBusinesses(),
     getProducts({ limit: 5 }).catch(() => []),
     getProductsPage({ page: 1, limit: 1 }).catch(() => ({ total: 0, products: [], totalPages: 0, currentPage: 1 })),
   ]);
+
+  const pendingBusinesses = allBusinesses.filter((b) => !b.isVerified);
 
   const stats = [
     { label: "Vendedores", value: allBusinesses.length, icon: Store, color: "text-blue-600" },

@@ -1,16 +1,22 @@
 import { currentUser } from "@clerk/nextjs/server";
-import { getBusinessByOwnerId } from "@/lib/api";
+import { getManageableBusiness } from "@/lib/business-access";
 import { redirect } from "next/navigation";
 import NuevoPlatoForm from "./NuevoPlatoForm";
 
 export const dynamic = "force-dynamic";
 
-export default async function NuevoPlatoPage() {
+interface Props {
+  // Slug del negocio cuyo panel abrió el formulario; sin él, el propio.
+  searchParams: Promise<{ negocio?: string }>;
+}
+
+export default async function NuevoPlatoPage({ searchParams }: Props) {
+  const { negocio } = await searchParams;
   const user = await currentUser();
   if (!user) return redirect("/");
 
-  const business = await getBusinessByOwnerId(user.id).catch(() => null);
-  if (!business) redirect("/perfil");
+  const business = await getManageableBusiness(negocio).catch(() => null);
+  if (!business?.slug) redirect("/perfil");
 
-  return <NuevoPlatoForm />;
+  return <NuevoPlatoForm slug={business.slug} />;
 }

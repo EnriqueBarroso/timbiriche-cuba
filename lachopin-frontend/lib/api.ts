@@ -13,7 +13,7 @@ export interface BusinessInProduct {
   storeName: string;
   slug: string | null;
   avatar: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   isVerified: boolean;
   isRestaurant: boolean;
   rating: number;
@@ -58,16 +58,17 @@ export interface ProductInBusiness {
   images: ProductImage[];
 }
 
+// Vista pública de un negocio: la API no incluye `email` ni `ownerUserId`, y
+// `zelleEmail` llega como null si el negocio no acepta Zelle.
 export interface ApiBusiness {
   id: string;
   storeName: string;
   description: string | null;
-  email: string;
   slug: string | null;
   isWholesale: boolean;
   avatar: string | null;
   coverImage: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   address: string | null;
   openTime: string | null;
   closeTime: string | null;
@@ -84,6 +85,13 @@ export interface ApiBusiness {
     followers: number;
     products: number;
   };
+}
+
+// Vista completa: solo para el dueño (/businesses/me) o el admin
+// (/businesses/admin y /businesses/email/:email).
+export interface ApiBusinessPrivate extends ApiBusiness {
+  email: string;
+  ownerUserId: string;
 }
 
 export interface ApiFollowing {
@@ -180,6 +188,20 @@ interface ApiFetchOptions extends Omit<RequestInit, 'headers'> {
   token?: string;
 }
 
+// Error HTTP de la API. Para distinguir casos (p. ej. 404) se compara `status`,
+// nunca el texto del mensaje: ese viene del body y puede cambiar.
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    // Código propio de la API cuando lo envía (p. ej. PRODUCT_SOLD).
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> {
   const { token, headers: extraHeaders, ...init } = options ?? {};
   const url = `${BASE_URL}${path}`;
@@ -200,13 +222,16 @@ async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> 
 
   if (!res.ok) {
     let message = `Error ${res.status} en ${path}`;
+    let code: string | undefined;
     try {
       const body = await res.json();
-      if (body?.message) message = body.message;
+      // El ValidationPipe de NestJS devuelve `message` como array de textos
+      if (body?.message) message = [body.message].flat().join(', ');
+      if (typeof body?.code === 'string') code = body.code;
     } catch {
       // response without JSON body — use default message
     }
-    throw new Error(message);
+    throw new ApiError(res.status, message, code);
   }
 
   return res.json() as Promise<T>;
@@ -248,6 +273,12 @@ export async function getFlashOffers(): Promise<ApiProduct[]> {
 export async function getProductById(id: string): Promise<ApiProduct> {
   if (!id) throw new Error('getProductById: id es requerido.');
   return apiFetch<ApiProduct>(`/products/${id}`);
+}
+
+// Como getProductById, pero también devuelve productos vendidos o desactivados
+// (la ruta pública da 410). La API solo lo permite al dueño y al admin.
+export async function getProductForManagement(id: string, token?: string): Promise<ApiProduct> {
+  return apiFetch<ApiProduct>(`/products/${id}/manage`, { token });
 }
 
 export async function recordProductView(id: string): Promise<void> {
@@ -310,6 +341,7 @@ export interface CreateBusinessPayload {
   isRestaurant?: boolean;
   description?: string;
   isVerified?: boolean;
+  isWholesale?: boolean;
 }
 
 export async function createBusiness(
@@ -340,24 +372,52 @@ export async function getBusinessBySlug(slug: string): Promise<ApiBusiness> {
 
 // Lookup por email de contacto del negocio (no del usuario autenticado): úsalo
 // solo cuando el email en sí es el dato conocido (p. ej. herramientas de
-// admin). Para resolver "el negocio del usuario actual" usa getBusinessByOwnerId.
-export async function getBusinessByEmail(email: string): Promise<ApiBusiness | null> {
+// admin). La API exige token de administrador. Para resolver "el negocio del
+// usuario actual" usa getBusinessByOwnerId o getMyBusiness.
+export async function getBusinessByEmail(
+  email: string,
+  token?: string,
+): Promise<ApiBusinessPrivate | null> {
   if (!email) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/email/${encodeURIComponent(email)}`);
+    return await apiFetch<ApiBusinessPrivate>(`/businesses/email/${encodeURIComponent(email)}`, {
+      token,
+    });
   } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes('404')) return null;
+    if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
 }
 
-// Resuelve el negocio del usuario de Clerk autenticado vía Business.ownerUserId.
-export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness | null> {
+// Negocio completo del usuario del token (incluye email y el zelleEmail
+// guardado aunque Zelle esté desactivado). null si el usuario no tiene negocio.
+export async function getMyBusiness(token: string): Promise<ApiBusinessPrivate | null> {
+  try {
+    return await apiFetch<ApiBusinessPrivate>('/businesses/me', { token });
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
+// Listado completo con datos privados. La API exige token de administrador.
+export async function getBusinessesAdmin(token?: string): Promise<ApiBusinessPrivate[]> {
+  return apiFetch<ApiBusinessPrivate[]>('/businesses/admin', { token });
+}
+
+// Resuelve el negocio de un usuario de Clerk vía Business.ownerUserId. Devuelve
+// la vista pública: sirve cuando solo hacen falta id/slug (p. ej. en Navbar).
+export async function getBusinessByOwnerId(
+  userId: string,
+  token?: string,
+): Promise<ApiBusiness | null> {
   if (!userId) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`);
+    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`, {
+      token,
+    });
   } catch (error: unknown) {
-    if (error instanceof Error && error.message.includes('404')) return null;
+    if (error instanceof ApiError && error.status === 404) return null;
     throw error;
   }
 }
@@ -365,6 +425,14 @@ export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness 
 export async function getBusinessProducts(businessId: string): Promise<ApiProduct[]> {
   if (!businessId) throw new Error('getBusinessProducts: businessId es requerido.');
   return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products`);
+}
+
+// Incluye vendidos y desactivados. La API solo lo permite al dueño y al admin.
+export async function getBusinessProductsForManagement(
+  businessId: string,
+  token?: string,
+): Promise<ApiProduct[]> {
+  return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products/manage`, { token });
 }
 
 export async function updateBusiness(
@@ -379,18 +447,17 @@ export async function updateBusiness(
   });
 }
 
-export async function getFollowing(userId: string): Promise<ApiFollowing[]> {
-  return apiFetch<ApiFollowing[]>(`/businesses/following?userId=${encodeURIComponent(userId)}`);
+// La API toma el usuario del token, tanto aquí como en toggleFollow.
+export async function getFollowing(token?: string): Promise<ApiFollowing[]> {
+  return apiFetch<ApiFollowing[]>('/businesses/following', { token });
 }
 
 export async function toggleFollow(
   businessId: string,
-  followerId: string,
   token?: string,
 ): Promise<{ isFollowing: boolean }> {
   return apiFetch<{ isFollowing: boolean }>(`/businesses/${businessId}/follow`, {
     method: 'POST',
-    body: JSON.stringify({ followerId }),
     token,
   });
 }

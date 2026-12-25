@@ -3,6 +3,7 @@
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { isAdmin } from "@/lib/utils";
+import { getManageableBusiness, getManageableProduct } from "@/lib/business-access";
 
 async function getToken(): Promise<string | null> {
   const { getToken: clerkGetToken } = await auth();
@@ -22,10 +23,9 @@ import {
   getProductsPage,
   getPromotedProducts as apiGetPromotedProducts,
   getFlashOffers as apiGetFlashOffers,
-  getBusinesses,
   getBusinessByEmail,
   getBusinessByOwnerId,
-  getBusinessProducts,
+  getBusinessProductsForManagement,
   updateProduct as apiUpdateProduct,
   deleteProduct as apiDeleteProduct,
   createProduct as apiCreateProduct,
@@ -122,32 +122,25 @@ export async function getMyProducts() {
   if (!user) return [];
   const business = await getBusinessByOwnerId(user.id);
   if (!business) return [];
-  return getBusinessProducts(business.id);
+  const token = await getToken();
+  return getBusinessProductsForManagement(business.id, token ?? undefined);
 }
 
 // 3. BORRAR PRODUCTO
 export async function deleteProduct(productId: string) {
-  const user = await currentUser();
-  if (!user) return { error: "No autorizado" };
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) return { error: "No se encontró perfil de vendedor" };
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) {
-    return { error: "No tienes permiso para borrar este producto" };
-  }
+  const product = await getManageableProduct(productId);
+  if (!product) return { error: "No tienes permiso para borrar este producto" };
 
   const token = await getToken();
   await apiDeleteProduct(productId, token ?? undefined);
   revalidatePath("/");
   revalidatePath("/mis-publicaciones");
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
   return { success: true };
 }
 
-// 4. CREAR PRODUCTO
-export async function createProduct(data: {
+// 4. CREAR PRODUCTO (en el negocio del panel `businessSlug`)
+export async function createProduct(businessSlug: string, data: {
   title: string;
   price: number;
   currency: string;
@@ -156,12 +149,9 @@ export async function createProduct(data: {
   images: string[];
   isFlashOffer: boolean;
 }) {
-  const user = await currentUser();
-  if (!user) throw new Error("Debes iniciar sesión");
-
-  const business = await getBusinessByOwnerId(user.id);
-
-  if (!business) throw new Error("Debes configurar tu perfil antes de publicar");
+  if (!businessSlug) throw new Error("Falta el negocio");
+  const business = await getManageableBusiness(businessSlug);
+  if (!business) throw new Error("No tienes permiso para publicar en este negocio");
 
   const token = await getToken();
   await apiCreateProduct({
@@ -190,14 +180,8 @@ export async function updateProduct(productId: string, data: {
   isFlashOffer?: boolean;
   images?: string[];
 }) {
-  const user = await currentUser();
-  if (!user) throw new Error("No autorizado");
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) throw new Error("No se encontró perfil de vendedor");
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No tienes permiso");
 
   const token = await getToken();
   await apiUpdateProduct(productId, data, token ?? undefined);
@@ -205,29 +189,24 @@ export async function updateProduct(productId: string, data: {
   revalidatePath("/mis-publicaciones");
   revalidatePath(`/product/${productId}`);
   revalidatePath("/");
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
 }
 
 // 6. ACTUALIZAR PERFIL
+// La foto de Clerk solo rellena un logo vacío: nunca pisa el que puso el dueño.
 export async function syncUserAction() {
   const user = await currentUser();
   if (!user) return;
   const business = await getBusinessByOwnerId(user.id);
-  if (business) {
+  if (business && !business.avatar) {
     const token = await getToken();
     await updateBusiness(business.id, { avatar: user.imageUrl }, token ?? undefined);
   }
 }
 
 export async function toggleProductStatus(productId: string) {
-  const user = await currentUser();
-  if (!user) throw new Error("No autorizado");
-
-  const business = await getBusinessByOwnerId(user.id);
-  if (!business) throw new Error("No se encontró perfil de vendedor");
-
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
-  if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No tienes permiso");
 
   const newStatus = !product.isSold;
   const token = await getToken();
@@ -235,7 +214,7 @@ export async function toggleProductStatus(productId: string) {
   revalidatePath("/mis-publicaciones");
   revalidatePath("/");
   revalidatePath(`/product/${productId}`);
-  revalidatePath(`/vendedor/${business.slug}/productos`);
+  revalidatePath(`/vendedor/${product.business?.slug}/productos`);
   return { success: true, isSold: newStatus };
 }
 
@@ -250,7 +229,8 @@ export async function getPromotedProducts() {
 export async function togglePromotedStatus(productId: string) {
   await requireAdmin();
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId));
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No se encontró el producto");
   const token = await getToken();
   await apiUpdateProduct(productId, { isPromoted: !product.isPromoted }, token ?? undefined);
 
@@ -266,7 +246,7 @@ export async function toggleFollowAction(businessId: string) {
   if (user.id === businessId) return { error: "No puedes seguirte a ti mismo" };
 
   const token = await getToken();
-  const result = await apiToggleFollow(businessId, user.id, token ?? undefined);
+  const result = await apiToggleFollow(businessId, token ?? undefined);
   revalidatePath(`/product/[id]`);
   return result;
 }
@@ -293,12 +273,12 @@ export async function injectMenuHacker(jsonData: string) {
   const data = JSON.parse(jsonData);
   const { emailDueño, platos } = data;
 
-  const business = await getBusinessByEmail(emailDueño);
+  const token = await getToken();
+  const business = await getBusinessByEmail(emailDueño, token ?? undefined);
   if (!business) throw new Error(`No se encontró ningún vendedor con el email: ${emailDueño}`);
   if (!business.isRestaurant)
     throw new Error("¡Cuidado! Este usuario está registrado como tienda, no como restaurante.");
 
-  const token = await getToken();
   let count = 0;
   for (const plato of platos) {
     await apiCreateProduct({
@@ -360,34 +340,20 @@ export async function createBusinessAdmin(data: {
   await requireAdmin();
 
   const token = await getToken();
-  const { business } = await apiCreateBusiness({
+  await apiCreateBusiness({
     storeName: data.storeName,
     email: data.email,
     phoneNumber: data.phoneNumber || undefined,
     description: data.description || undefined,
-  }, token ?? undefined);
-
-  await updateBusiness(business.id, {
     isVerified: true,
-    ...(data.isRestaurant && { isRestaurant: true }),
-    ...(data.isWholesale && { isWholesale: true }),
+    isRestaurant: data.isRestaurant ?? false,
+    isWholesale: data.isWholesale ?? false,
   }, token ?? undefined);
 
   revalidatePath("/admin");
   revalidatePath("/admin/businesses");
   revalidatePath("/admin/products");
   return { success: true, message: "Vendedor creado correctamente." };
-}
-
-export async function getGroupedBusinesses() {
-  try {
-    const businesses = await getBusinesses({ isFeatured: true });
-    return businesses
-      .filter((s) => s.products && s.products.length > 0)
-      .sort((a, b) => b._count.products - a._count.products);
-  } catch {
-    return [];
-  }
 }
 
 export async function toggleBusinessFeaturedStatus(businessId: string) {

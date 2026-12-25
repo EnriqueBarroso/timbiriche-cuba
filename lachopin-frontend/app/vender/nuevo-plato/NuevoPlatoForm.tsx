@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { createFoodProduct } from "./actions";
 
-export default function NuevoPlatoForm() {
+export default function NuevoPlatoForm({ slug }: { slug: string }) {
   const [loading, setLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploadMode, setUploadMode] = useState<"file" | "url">("file");
@@ -28,7 +28,7 @@ export default function NuevoPlatoForm() {
         
         {/* Header */}
         <div className="flex items-center justify-between mb-8 text-gray-900 font-black uppercase italic tracking-tighter">
-          <Link href="/vender" className="p-2 bg-white rounded-full shadow-sm border border-gray-100 text-gray-400">
+          <Link href={`/vendedor/${slug}/productos`} className="p-2 bg-white rounded-full shadow-sm border border-gray-100 text-gray-400">
             <ArrowLeft size={20} />
           </Link>
           <h1 className="text-xl">Nuevo Plato</h1>
@@ -39,7 +39,7 @@ export default function NuevoPlatoForm() {
           action={async (formData) => {
             setLoading(true);
             try {
-              await createFoodProduct(formData);
+              await createFoodProduct(slug, formData);
             } catch (err) {
               alert("Error al subir el plato");
               setLoading(false);

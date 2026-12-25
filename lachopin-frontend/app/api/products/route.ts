@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Faltan datos obligatorios" }, { status: 400 });
     }
 
-    const business = await getBusinessByOwnerId(user.id);
+    const business = await getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined);
     if (!business) {
       return NextResponse.json({ error: "Vendedor no encontrado" }, { status: 404 });
     }
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     const result = await createProduct({
       title,
       description: description || "",
-      price: parseFloat(price) * 100,
+      price: parseFloat(price),
       category,
       businessId: business.id,
       images: [imageUrl],

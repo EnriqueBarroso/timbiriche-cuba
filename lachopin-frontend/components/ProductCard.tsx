@@ -5,10 +5,12 @@ import { MessageCircle, Ban, Zap, Wallet, ImageIcon, MapPin, BadgeCheck, Clock }
 import Image from "next/image";
 import Link from "next/link";
 import FavoriteButton from "@/components/FavoriteButton";
+import AddToCartButton from "@/components/AddToCartButton";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { formatPrice, BLUR_PLACEHOLDER, optimizeImage } from "@/lib/utils";
+import { getSellerWhatsAppUrl } from "@/lib/contact";
 
 interface ProductCardProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -56,21 +58,17 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
   const isRestaurant = business?.isRestaurant || false;
   const businessAddress = business?.address || "";
 
-  let cleanPhone = businessPhone.replace(/\D/g, "");
-  if (cleanPhone.length === 8) cleanPhone = `53${cleanPhone}`;
-  const hasValidPhone = cleanPhone.length >= 8;
+  const whatsappMessage = `Hola, vi tu anuncio en LaChopin: *${title}*. ¿Sigue disponible?`;
+  const whatsappLink = getSellerWhatsAppUrl(businessPhone, whatsappMessage);
+  const hasValidPhone = whatsappLink !== null;
 
   const isSold = product.isSold || false;
   const isFlashOffer = product.isFlashOffer || false;
-  const acceptsZelle = business?.acceptsZelle || false;
+  const zelleEmail = business?.zelleEmail || "";
+  const acceptsZelle = !!business?.acceptsZelle && !!zelleEmail && !zelleEmail.toLowerCase().endsWith("@demo.lachopin.com");
   const createdAt = product.createdAt;
 
   const favoriteData = { id: product.id, title, price, image: mainImage, currency, business };
-
-  const whatsappMessage = `Hola, vi tu anuncio en LaChopin: *${title}*. ¿Sigue disponible?`;
-  const whatsappLink = hasValidPhone
-    ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(whatsappMessage)}`
-    : "#";
 
   const handleContactClick = (e: React.MouseEvent) => {
     if (!businessPhone) {
@@ -207,29 +205,34 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
             )}
           </div>
 
-          {isSold ? (
-            <button disabled className="flex w-full items-center justify-center gap-2 rounded-xl bg-muted text-muted-foreground text-xs font-semibold cursor-not-allowed py-2.5">
-              <Ban size={14} /> No disponible
-            </button>
-          ) : hasValidPhone ? (
-            <a
-              href={whatsappLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={handleContactClick}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground active:scale-95"
-            >
-              <MessageCircle size={14} className="shrink-0" />
-              Contactar
-            </a>
-          ) : (
-            <button
-              onClick={handleContactClick}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-semibold cursor-not-allowed py-2.5"
-            >
-              Sin WhatsApp
-            </button>
-          )}
+          <div className="space-y-2">
+            {isSold ? (
+              <button disabled className="flex w-full items-center justify-center gap-2 rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed">
+                <Ban size={14} /> No disponible
+              </button>
+            ) : hasValidPhone ? (
+              <a
+                href={whatsappLink!}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleContactClick}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-border py-2.5 text-xs font-bold text-foreground transition-colors hover:bg-accent hover:text-accent-foreground active:scale-95"
+              >
+                <MessageCircle size={14} className="shrink-0" />
+                Contactar vendedor
+              </a>
+            ) : (
+              <button
+                type="button"
+                disabled
+                onClick={handleContactClick}
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed"
+              >
+                Sin WhatsApp
+              </button>
+            )}
+            <AddToCartButton product={product} disabled={isSold} />
+          </div>
         </div>
       </div>
     </Card>

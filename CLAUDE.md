@@ -38,8 +38,10 @@ npm run start:dev
 - `app/` — rutas (App Router). Páginas clave: `/`, `/categorias`, `/product/[id]`, `/vender/nuevo`, `/vender/nuevo-plato`, `/vendedor/[slug]`, `/vendedor/dashboard`, `/perfil`, `/favoritos`, `/mis-publicaciones`, `/eats`, `/admin`, `/sign-in`, `/sign-up`, `/checkout`, `/carrito`.
 - `components/` — UI (ProductCard, CategoryCard, HeroCarousel, Navbar, Newsletter, MainWrapper, ui/* shadcn-style).
 - `contexts/` — `CartContext` (persistencia localStorage), `FavoritesContext`.
+  - Carrito: cada producto guarda su `businessId`. `/checkout` agrupa por vendedor y vuelve a comprobar precio, stock y teléfono en el servidor (`app/checkout/actions.ts` → `lib/cart-vendor-resolution.ts`) antes de preparar un WhatsApp por vendedor. Los teléfonos de vendedores se validan con `getSellerWhatsAppUrl` (`lib/contact.ts`).
 - `lib/`:
-  - `api.ts` — cliente HTTP (`apiFetch`) hacia el backend, tipos Product/Business/Order/Favorite.
+  - `api.ts` — cliente HTTP (`apiFetch`) hacia el backend, tipos Product/Business/Order/Favorite. Los fallos HTTP lanzan `ApiError`: comparar `error.status`, nunca el texto del mensaje.
+  - `contact.ts` — única fuente del WhatsApp y el email de contacto públicos (`getLaChopinWhatsAppUrl`, `LACHOPIN_CONTACT_EMAIL`). No escribir números ni enlaces `wa.me` de LaChopin a mano.
   - `actions.ts` — Server Actions (checks de admin, gestión de productos/vendedores).
   - `categories.ts` — definición única de categorías (id, label, icon, **image**, subcategories) — fuente para `/categorias` y filtros.
   - `utils.ts` — helpers (`isAdmin`, `formatPrice`, `optimizeImage`, `BLUR_PLACEHOLDER`).
@@ -75,14 +77,25 @@ npm run start:dev
 `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_CLOUD_NAME`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `ADMIN_EMAIL`, `RESEND_API_KEY`, Clerk publishable/secret keys.
 
 **Backend** (`.env`):
-`DATABASE_URL`, `FRONTEND_URL`, `PORT`, `CLERK_SECRET_KEY`.
+`DATABASE_URL`, `FRONTEND_URL`, `PORT`, `CLERK_SECRET_KEY`, `ADMIN_EMAIL`.
 
 ## Auth
 
 - Frontend: Clerk (`/sign-in`, `/sign-up`, middleware en `proxy.ts`). Usa `forceRedirectUrl` / `afterSignOutUrl` (NO usar `afterSignInUrl`/`afterSignUpUrl`, deprecados).
 - Backend: `ClerkAuthGuard` valida Bearer token.
 - Admin: chequeo hardcoded por email (`process.env.ADMIN_EMAIL`) vía `isAdmin()` en `lib/utils.ts`, centralizado en `lib/actions.ts` a través del helper privado `requireAdmin()` (evita repetir el check en cada Server Action).
-- `Business.ownerUserId` es una FK única a `User.id` (1:1, un usuario = un negocio). La resolución de "el negocio del usuario autenticado" ya no compara emails: se hace por esa FK — `BusinessesService.getBusinessIdForClerkUser`/`findByOwnerUserId` en el backend, `getBusinessByOwnerId` en el frontend. `getBusinessByEmail`/`findByEmail` se mantienen solo para lookups por email de contacto conocido (p. ej. herramientas de admin), no para resolver el negocio del usuario actual.
+- `Business.ownerUserId` es una FK única a `User.id` (1:1, un usuario = un negocio). La resolución de "el negocio del usuario autenticado" ya no compara emails: se hace por esa FK — `BusinessesService.getBusinessIdForClerkUser`/`findByOwnerUserId` en el backend, `getBusinessByOwnerId` en el frontend. `getBusinessByEmail`/`findByEmail` se mantienen solo para lookups por email de contacto conocido (herramientas de admin, requiere token de admin), no para resolver el negocio del usuario actual.
+
+### Contrato de negocios: vista pública y privada
+
+- **Pública** (`ApiBusiness`): `GET /businesses`, `/featured`, `/slug/:slug`, `/:id`, `/owner/:userId`. No trae `email` ni `ownerUserId`, y `zelleEmail` es `null` si `acceptsZelle` es false.
+- **Privada** (`ApiBusinessPrivate`), siempre con Bearer:
+  - `GET /businesses/me` → `getMyBusiness(token)`: negocio completo del usuario del token (404 → `null`).
+  - `GET /businesses/admin` → `getBusinessesAdmin(token)`: listado completo, solo admin. En el panel se usa vía `app/admin/getAdminBusinesses.ts`.
+  - Productos vendidos o desactivados: `GET /products/:id` da 410 y `GET /businesses/:id/products` los oculta. El dueño y el admin usan `/products/:id/manage` y `/businesses/:id/products/manage` (`getProductForManagement`, `getBusinessProductsForManagement`).
+  - `GET /businesses/email/:email` → `getBusinessByEmail(email, token)`: solo admin.
+- `GET /businesses/following` y `POST /businesses/:id/follow` toman el usuario del token (no se envía `userId`/`followerId`).
+- ⚠️ Los formularios que editan un negocio deben cargar la vista **privada**: con la pública, un `zelleEmail` guardado con Zelle desactivado llega como `null` y se borraría al guardar (ver `/vendedor/[slug]/editar`).
 
 ### Estado de seguridad (ownership guards)
 
@@ -91,7 +104,8 @@ npm run start:dev
   - `BusinessesController`: `PATCH /businesses/:id` (`BusinessOwnershipGuard`) verifica que el perfil pertenezca al usuario autenticado.
   - `OrdersController`: `POST /orders` fuerza `buyerId` desde el token (no desde el body); `GET /orders` requiere `ClerkAuthGuard` y filtra a pedidos donde el usuario es buyer o business.
   - Todos estos guards viven junto a su controller (`src/products/guards/`, `src/businesses/guards/`) y reutilizan `BusinessesService.getBusinessIdForClerkUser`.
-- ⚠️ **Pendiente**: los campos admin-only (`isVerified`, `isFeatured` en `Business`; `isPromoted` en `Product`) todavía no tienen gate en el backend — hoy solo el frontend restringe quién los cambia (`togglePromotedStatus`, `toggleBusinessFeaturedStatus` en `lib/actions.ts`, gateadas por `requireAdmin()`). Cualquier negocio autenticado podría en teoría setearlos vía `PATCH` directo a la API. Cerrar esto cuando se trabaje un sistema de roles real (hoy solo existe el email hardcoded de admin, sin roles en Clerk/DB).
+- ✅ **Corregido**: los campos admin-only (`isVerified`, `isFeatured` en `Business`; `isPromoted` en `Product`) también están protegidos en el backend (`AdminOnlyFieldsGuard`), y `POST /businesses` exige admin (`AdminGuard`). El admin puede hacer `PATCH` de cualquier negocio y crear/editar productos ajenos.
+- El admin sigue siendo un único email (`ADMIN_EMAIL`, necesario también en el backend); no hay sistema de roles en Clerk/DB.
 
 ## Imágenes (Cloudinary + Next/Image)
 

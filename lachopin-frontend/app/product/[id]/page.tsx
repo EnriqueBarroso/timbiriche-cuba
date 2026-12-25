@@ -1,7 +1,7 @@
-import { getProductById, getBusinessProducts, getProducts, recordProductView } from '@/lib/api'
+import { getBusinessByOwnerId, getProductById, getBusinessProducts, getProducts, recordProductView } from '@/lib/api'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronLeft, MessageCircle, Edit, Trash2, MapPin, Wallet, Info, Eye } from 'lucide-react' // Añadimos Eye
+import { ChevronLeft, MessageCircle, Edit, Package, MapPin, Wallet, Info, Eye } from 'lucide-react' // Añadimos Eye
 import ProductImageGallery from '@/components/ProductImageGallery'
 import FavoriteButton from "@/components/FavoriteButton"
 import ShareButton from "@/components/ShareButton"
@@ -9,9 +9,11 @@ import FollowButton from "@/components/FollowButton"
 import ProductJsonLd from "@/components/ProductJsonLd"
 import { Metadata } from "next"
 import { currentUser } from "@clerk/nextjs/server"
-import { deleteProduct, checkIfFollowing } from '@/lib/actions'
+import { checkIfFollowing } from '@/lib/actions'
 import { formatPrice, optimizeImage } from '@/lib/utils'
 import { ProductCard } from '@/components/ProductCard'
+import AddToCartButton from '@/components/AddToCartButton'
+import { getSellerWhatsAppUrl } from '@/lib/contact'
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +76,8 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductById(id).catch(() => null);
   if (!product) return notFound();
 
-  const isOwner = user?.emailAddresses[0]?.emailAddress === product.business?.storeName;
+  const ownBusiness = user ? await getBusinessByOwnerId(user.id).catch(() => null) : null;
+  const isOwner = !!ownBusiness && ownBusiness.id === product.businessId;
 
   const [businessProducts, categoryProducts] = await Promise.all([
     product.businessId ? getBusinessProducts(product.businessId) : Promise.resolve([]),
@@ -91,11 +94,11 @@ export default async function ProductPage({ params }: Props) {
     .slice(0, 4);
 
   const rawPhone = product.business?.phoneNumber || '';
-  const phone = rawPhone.replace(/\D/g, '');
-  const hasPhone = phone.length >= 8;
-  const whatsappUrl = hasPhone
-    ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hola, vi *${product.title}* en LaChopin. Me interesa comprarlo.`)}`
-    : '#';
+  const whatsappUrl = getSellerWhatsAppUrl(
+    rawPhone,
+    `Hola, vi *${product.title}* en LaChopin. ¿Podrías confirmarme si sigue disponible?`,
+  );
+  const hasPhone = whatsappUrl !== null;
 
   const businessName = product.business?.storeName || 'Vendedor LaChopin';
   const avatarUrl = product.business?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName)}&background=random`;
@@ -121,7 +124,8 @@ export default async function ProductPage({ params }: Props) {
 
   // Datos de Zelle
   const acceptsZelle = product.business?.acceptsZelle || false;
-  const zelleEmail = product.business?.zelleEmail || '';
+  const zelleEmail = product.business?.zelleEmail || "";
+  const hasVerifiedZelleContact = acceptsZelle && !!zelleEmail && !zelleEmail.toLowerCase().endsWith("@demo.lachopin.com");
 
   return (
     <div className="min-h-screen pb-32 bg-gray-50">
@@ -166,7 +170,7 @@ export default async function ProductPage({ params }: Props) {
                 <span className="text-3xl font-extrabold text-blue-600">
                   {formatPrice(product.price, currency)}
                 </span>
-                {acceptsZelle && (
+                {hasVerifiedZelleContact && (
                   <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md border border-purple-100 flex items-center gap-1">
                     <Wallet size={12} /> Acepta Zelle
                   </span>
@@ -222,7 +226,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
 
           {/* BLOQUE DE ZELLE */}
-          {!isOwner && acceptsZelle && (
+          {!isOwner && hasVerifiedZelleContact && (
             <div className="p-5 mb-4 bg-purple-600 rounded-2xl shadow-lg shadow-purple-200 border border-purple-500 text-white animate-in zoom-in-95 duration-300">
               <div className="flex items-start gap-4">
                 <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
@@ -282,24 +286,21 @@ export default async function ProductPage({ params }: Props) {
 
       {/* 4. Sticky Footer */}
       <div
-        className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-10px_20px_rgba(0,0,0,0.1)] z-[100]"
+        className="fixed bottom-16 left-0 right-0 z-[100] border-t border-gray-200 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.1)] md:bottom-0"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)', paddingTop: '12px', paddingLeft: '12px', paddingRight: '12px' }}
       >
         <div className="max-w-4xl mx-auto flex items-center gap-2 md:gap-3">
 
           {isOwner ? (
             <>
-              <form action={async () => { "use server"; await deleteProduct(product.id); }} className="flex-1">
-                <button className="w-full bg-red-50 text-red-600 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 border border-red-200 active:bg-red-100 transition-colors">
-                  <Trash2 size={20} />
-                  <span className="text-sm md:text-base">Borrar</span>
-                </button>
-              </form>
-              <Link href={`/editar/${product.id}`} className="flex-1">
-                <button className="w-full bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
-                  <Edit size={20} />
-                  <span className="text-sm md:text-base">Editar</span>
-                </button>
+              {/* Borrar se hace desde el panel, que pide confirmación. */}
+              <Link href={`/vendedor/${ownBusiness?.slug}/productos`} className="flex-1 bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
+                <Package size={20} />
+                <span className="text-sm md:text-base">Mis productos</span>
+              </Link>
+              <Link href={`/vendedor/${ownBusiness?.slug}/productos/${product.id}/editar`} className="flex-1 bg-gray-100 text-gray-800 h-12 md:h-14 rounded-xl font-bold flex items-center justify-center gap-2 active:bg-gray-200 transition-colors">
+                <Edit size={20} />
+                <span className="text-sm md:text-base">Editar</span>
               </Link>
             </>
           ) : (
@@ -312,15 +313,17 @@ export default async function ProductPage({ params }: Props) {
                 <ShareButton title={product.title} text={`Mira esto en LaChopin: ${product.title}`} />
               </div>
 
+              <AddToCartButton product={product} compact disabled={product.isSold} />
+
               {hasPhone ? (
                 <a
-                  href={whatsappUrl}
+                  href={whatsappUrl!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 bg-[#25D366] hover:bg-[#20bd5a] text-white h-12 md:h-14 rounded-full font-bold flex items-center justify-center gap-1.5 md:gap-2 shadow-lg shadow-green-200/50 active:scale-95 transition-all"
                 >
                   <MessageCircle size={22} fill="white" className="text-white shrink-0" />
-                  <span className="text-sm md:text-base">{acceptsZelle ? "Pagar con Zelle" : "Contactar"}</span>
+                  <span className="text-sm md:text-base">Consultar por WhatsApp</span>
                 </a>
               ) : (
                 <button disabled className="flex-1 bg-gray-100 text-gray-400 h-12 md:h-14 rounded-full font-bold flex items-center justify-center gap-1.5 md:gap-2 cursor-not-allowed border border-gray-200">

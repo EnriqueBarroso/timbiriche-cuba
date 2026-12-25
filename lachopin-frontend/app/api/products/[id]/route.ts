@@ -1,7 +1,8 @@
 // Thin proxy to the NestJS DELETE /products/:id endpoint.
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getBusinessByOwnerId, getProductById, deleteProduct } from "@/lib/api";
+import { getBusinessByOwnerId, deleteProduct } from "@/lib/api";
+import { getManageableProduct } from "@/lib/business-access";
 
 export async function DELETE(
   _request: Request,
@@ -14,7 +15,7 @@ export async function DELETE(
     const { id } = await params;
 
     const [product, business] = await Promise.all([
-      getProductById(id).catch(() => null),
+      getManageableProduct(id).catch(() => null),
       getBusinessByOwnerId(user.id),
     ]);
 

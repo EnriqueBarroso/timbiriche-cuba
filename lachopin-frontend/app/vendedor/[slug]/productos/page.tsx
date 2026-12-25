@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { currentUser } from "@clerk/nextjs/server";
-import { getBusinessBySlug, getBusinessByOwnerId, getBusinessProducts } from "@/lib/api";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getBusinessBySlug, getBusinessByOwnerId, getBusinessProductsForManagement } from "@/lib/api";
 import { isAdmin } from "@/lib/utils";
 import { ArrowLeft, Plus } from "lucide-react";
 import ProductsList from "./ProductsList";
@@ -33,7 +33,9 @@ export default async function BusinessProductsPage({ params }: Props) {
     redirect("/");
   }
 
-  const products = await getBusinessProducts(business.id).catch(() => []);
+  const { getToken } = await auth();
+  const token = await getToken();
+  const products = await getBusinessProductsForManagement(business.id, token ?? undefined).catch(() => []);
 
   return (
     <main className="min-h-screen flex justify-center font-sans" style={{ backgroundColor: CREAM }}>
@@ -55,7 +57,7 @@ export default async function BusinessProductsPage({ params }: Props) {
 
         <div className="px-5 mb-5">
           <Link
-            href={business.isRestaurant ? "/vender/nuevo-plato" : `/vendedor/${slug}/productos/nuevo`}
+            href={business.isRestaurant ? `/vender/nuevo-plato?negocio=${slug}` : `/vendedor/${slug}/productos/nuevo`}
             className="w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-2xl font-black text-base shadow-lg active:scale-[0.98] transition-all hover:brightness-105"
             style={{ backgroundColor: TERRACOTTA }}
           >

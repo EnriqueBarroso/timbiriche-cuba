@@ -12,7 +12,6 @@ export interface BusinessBasic {
   slug: string | null;
   avatar: string | null;
   phoneNumber: string;
-  email: string;
   isVerified: boolean;
   isRestaurant: boolean;
   isFeatured: boolean;

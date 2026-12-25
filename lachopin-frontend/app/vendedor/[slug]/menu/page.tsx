@@ -31,7 +31,6 @@ export default async function EatsMenuPage({ params }: MenuPageProps) {
       business={business} 
       groupedProducts={groupedProducts} 
       categories={categories} 
-      slug={slug} 
     />
   );
 }

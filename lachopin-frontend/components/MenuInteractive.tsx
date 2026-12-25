@@ -5,9 +5,15 @@ import { useRouter } from "next/navigation"; // 👈 Importamos el router
 import { ChevronLeft, Info } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
 import FloatingCartBar from "@/components/FloatingCartBar";
+import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export default function MenuInteractive({ business, groupedProducts, categories, slug }: any) {
+interface MenuInteractiveProps {
+  business: ApiBusiness;
+  groupedProducts: Record<string, ProductInBusiness[]>;
+  categories: string[];
+}
+
+export default function MenuInteractive({ business, groupedProducts, categories }: MenuInteractiveProps) {
   // 👇 INICIALIZAMOS EL ROUTER AQUÍ
   const router = useRouter(); 
 
@@ -108,7 +114,7 @@ export default function MenuInteractive({ business, groupedProducts, categories,
 
               {/* Contenedor tipo "Tarjeta" para todos los platos de esta sección */}
               <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden flex flex-col">
-                {activeProducts.map((product: any) => (
+                {activeProducts.map((product) => (
                   <MenuItemCard
                     key={product.id}
                     product={{
@@ -137,6 +143,7 @@ export default function MenuInteractive({ business, groupedProducts, categories,
 
         {/* Carrito Flotante */}
         <FloatingCartBar 
+          businessId={business.id}
           businessName={business.storeName || "Restaurante"} 
           businessPhoneNumber={phoneNumber} 
         />

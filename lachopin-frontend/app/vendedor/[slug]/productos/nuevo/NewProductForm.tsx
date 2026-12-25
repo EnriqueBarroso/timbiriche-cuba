@@ -69,7 +69,7 @@ export default function NewProductForm({ slug }: Props) {
     setIsLoading(true);
     try {
       try {
-        await createProduct(payload);
+        await createProduct(slug, payload);
       } catch (firstError) {
         // Reintento automático y transparente: cubre el caso conocido de
         // Next.js/Turbopack en dev donde la primera invocación de una
@@ -77,7 +77,7 @@ export default function NewProductForm({ slug }: Props) {
         // segundo intento funciona sin más. Así el usuario nunca ve un
         // fallo silencioso — si de verdad falla dos veces, sí se lo avisamos.
         console.warn("Primer intento de publicar falló, reintentando:", firstError);
-        await createProduct(payload);
+        await createProduct(slug, payload);
       }
       toast.success("¡Producto publicado!");
       router.push(`/vendedor/${slug}/productos`);
