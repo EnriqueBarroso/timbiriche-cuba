@@ -65,7 +65,8 @@ export default async function EatsHubPage() {
                                                 alt={restaurant.storeName}
                                                 className="w-16 h-16 rounded-xl border-4 border-white shadow-sm object-cover bg-white"
                                             />
-                                        </div>                                    </div>
+                                        </div>
+                                    </div>
 
                                     {/* Info del Restaurante */}
                                     <div className="pt-10 pb-5 px-6 flex-1 flex flex-col">

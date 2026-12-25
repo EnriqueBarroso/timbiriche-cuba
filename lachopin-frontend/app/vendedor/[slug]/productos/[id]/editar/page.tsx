@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@clerk/nextjs/server";
-import { getBusinessBySlug, getBusinessByOwnerId, getProductById } from "@/lib/api";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getBusinessBySlug, getBusinessByOwnerId, getProductByIdForManagement } from "@/lib/api";
 import { isAdmin } from "@/lib/utils";
 import EditProductForm from "./EditProductForm";
 
@@ -17,8 +17,8 @@ export default async function EditProductPage({ params }: Props) {
 
   const [business, currentBusiness, product] = await Promise.all([
     getBusinessBySlug(slug).catch(() => null),
-    user ? getBusinessByOwnerId(user.id).catch(() => null) : Promise.resolve(null),
-    getProductById(id).catch(() => null),
+    user ? getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined).catch(() => null) : Promise.resolve(null),
+    getProductByIdForManagement(id, (await (await auth()).getToken()) ?? undefined).catch(() => null),
   ]);
 
   if (!business || !product) notFound();

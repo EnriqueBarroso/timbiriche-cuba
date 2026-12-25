@@ -13,7 +13,7 @@ export interface BusinessInProduct {
   storeName: string;
   slug: string | null;
   avatar: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   isVerified: boolean;
   isRestaurant: boolean;
   rating: number;
@@ -62,12 +62,12 @@ export interface ApiBusiness {
   id: string;
   storeName: string;
   description: string | null;
-  email: string;
+  email?: string;
   slug: string | null;
   isWholesale: boolean;
   avatar: string | null;
   coverImage: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   address: string | null;
   openTime: string | null;
   closeTime: string | null;
@@ -180,6 +180,13 @@ interface ApiFetchOptions extends Omit<RequestInit, 'headers'> {
   token?: string;
 }
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> {
   const { token, headers: extraHeaders, ...init } = options ?? {};
   const url = `${BASE_URL}${path}`;
@@ -200,13 +207,15 @@ async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> 
 
   if (!res.ok) {
     let message = `Error ${res.status} en ${path}`;
+    let code: string | undefined;
     try {
       const body = await res.json();
       if (body?.message) message = body.message;
+      if (typeof body?.code === 'string') code = body.code;
     } catch {
       // response without JSON body — use default message
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status, code);
   }
 
   return res.json() as Promise<T>;
@@ -248,6 +257,11 @@ export async function getFlashOffers(): Promise<ApiProduct[]> {
 export async function getProductById(id: string): Promise<ApiProduct> {
   if (!id) throw new Error('getProductById: id es requerido.');
   return apiFetch<ApiProduct>(`/products/${id}`);
+}
+
+export async function getProductByIdForManagement(id: string, token?: string): Promise<ApiProduct> {
+  if (!id) throw new Error('getProductByIdForManagement: id es requerido.');
+  return apiFetch<ApiProduct>(`/products/${id}/manage`, { token });
 }
 
 export async function recordProductView(id: string): Promise<void> {
@@ -328,6 +342,11 @@ export async function getBusinesses(filters?: BusinessFilters): Promise<ApiBusin
   return apiFetch<ApiBusiness[]>(`/businesses${query}`);
 }
 
+export async function getBusinessesAdmin(filters?: BusinessFilters, token?: string): Promise<ApiBusiness[]> {
+  const query = buildQuery({ ...filters });
+  return apiFetch<ApiBusiness[]>(`/businesses/admin${query}`, { token });
+}
+
 export async function getBusinessById(id: string): Promise<ApiBusiness> {
   if (!id) throw new Error('getBusinessById: id es requerido.');
   return apiFetch<ApiBusiness>(`/businesses/${id}`);
@@ -341,10 +360,10 @@ export async function getBusinessBySlug(slug: string): Promise<ApiBusiness> {
 // Lookup por email de contacto del negocio (no del usuario autenticado): úsalo
 // solo cuando el email en sí es el dato conocido (p. ej. herramientas de
 // admin). Para resolver "el negocio del usuario actual" usa getBusinessByOwnerId.
-export async function getBusinessByEmail(email: string): Promise<ApiBusiness | null> {
+export async function getBusinessByEmail(email: string, token?: string): Promise<ApiBusiness | null> {
   if (!email) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/email/${encodeURIComponent(email)}`);
+    return await apiFetch<ApiBusiness>(`/businesses/email/${encodeURIComponent(email)}`, { token });
   } catch (error: unknown) {
     if (error instanceof Error && error.message.includes('404')) return null;
     throw error;
@@ -352,10 +371,10 @@ export async function getBusinessByEmail(email: string): Promise<ApiBusiness | n
 }
 
 // Resuelve el negocio del usuario de Clerk autenticado vía Business.ownerUserId.
-export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness | null> {
+export async function getBusinessByOwnerId(userId: string, token?: string): Promise<ApiBusiness | null> {
   if (!userId) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`);
+    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`, { token });
   } catch (error: unknown) {
     if (error instanceof Error && error.message.includes('404')) return null;
     throw error;
@@ -365,6 +384,11 @@ export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness 
 export async function getBusinessProducts(businessId: string): Promise<ApiProduct[]> {
   if (!businessId) throw new Error('getBusinessProducts: businessId es requerido.');
   return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products`);
+}
+
+export async function getBusinessProductsForOwner(businessId: string, token?: string): Promise<ApiProduct[]> {
+  if (!businessId) throw new Error('getBusinessProductsForOwner: businessId es requerido.');
+  return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products/manage`, { token });
 }
 
 export async function updateBusiness(

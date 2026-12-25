@@ -3,9 +3,10 @@
 import { useState, Suspense, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, Heart, ShoppingBag, Plus, User, Settings, X, Building2, Menu } from "lucide-react";
-import { SignedIn, SignedOut, SignInButton, UserButton, useUser } from "@clerk/nextjs";
+import { Search, Heart, ShoppingBag, ShoppingCart, Plus, User, Settings, X, Building2, Menu } from "lucide-react";
+import { SignedIn, SignedOut, SignInButton, UserButton, useAuth, useUser } from "@clerk/nextjs";
 import { useFavorites } from "@/contexts/FavoritesContext";
+import { useCart } from "@/contexts/CartContext";
 import { formatPrice, optimizeImage } from "@/lib/utils";
 import { getBusinessByOwnerId } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -154,11 +155,13 @@ function NavbarContent() {
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const { favorites } = useFavorites();
+  const { cartCount } = useCart();
 
   // "Mis Productos" y "Ver mi Restaurante" necesitan el slug del negocio
   // del usuario autenticado para llevarlo directo a su propia página
   // (mismo mecanismo de resolución que se usaba antes por separado).
   const { user } = useUser();
+  const { getToken } = useAuth();
   const [businessSlug, setBusinessSlug] = useState<string | null>(null);
 
   useEffect(() => {
@@ -170,7 +173,7 @@ function NavbarContent() {
         return;
       }
       try {
-        const business = await getBusinessByOwnerId(user.id);
+        const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
         if (!cancelled) setBusinessSlug(business?.slug ?? null);
       } catch {
         if (!cancelled) setBusinessSlug(null);
@@ -181,7 +184,7 @@ function NavbarContent() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, getToken]);
 
   // Sin negocio todavía: mandamos a /perfil, mismo fallback que ya usaba
   // /mis-publicaciones cuando el perfil estaba incompleto.
@@ -202,14 +205,15 @@ function NavbarContent() {
   const [scrolled, setScrolled] = useState(!isHome);
 
   useEffect(() => {
-    if (!isHome) {
-      setScrolled(true);
-      return;
-    }
+    if (!isHome) return;
+
     const onScroll = () => setScrolled(window.scrollY > 60);
-    onScroll();
+    const frame = window.requestAnimationFrame(onScroll);
     window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [isHome]);
 
   const transparent = isHome && !scrolled;
@@ -272,6 +276,19 @@ function NavbarContent() {
               aria-label="Favoritos"
             >
               <Heart className={`h-5 w-5 ${favorites.length > 0 ? "fill-primary text-primary" : "text-foreground"}`} />
+            </Link>
+
+            <Link
+              href="/carrito"
+              className="relative rounded-full bg-card p-2 transition-colors hover:bg-border"
+              aria-label={`Carrito, ${cartCount} ${cartCount === 1 ? "unidad" : "unidades"}`}
+            >
+              <ShoppingCart className="h-5 w-5 text-foreground" />
+              {cartCount > 0 && (
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-background bg-primary px-1 text-[10px] font-bold leading-none text-primary-foreground">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
             </Link>
 
             {/* Vender (CTA) */}

@@ -1,51 +1,55 @@
 "use client";
 
 import { useState } from "react";
-import { ShoppingCart, X, MessageCircle } from "lucide-react";
+import { X } from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
+import { getSellerWhatsAppUrl } from "@/lib/contact";
 
 // Recibimos los datos del restaurante como props desde la página principal
 interface FloatingCartBarProps {
+    businessId: string;
     businessName: string;
     businessPhoneNumber: string;
 }
 
-export default function FloatingCartBar({ businessName, businessPhoneNumber }: FloatingCartBarProps) {
+export default function FloatingCartBar({ businessId, businessName, businessPhoneNumber }: FloatingCartBarProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const { items, getTotalItems, getTotalPrice, clearCart } = useCartStore();
+    const { items, businessId: cartBusinessId, getTotalItems, getTotalPrice } = useCartStore();
+    const [messageStatus, setMessageStatus] = useState("");
 
     const totalItems = getTotalItems();
     const totalPrice = getTotalPrice();
+    const sellerMatchesCart = cartBusinessId === businessId;
+    const sellerPhoneIsValid = getSellerWhatsAppUrl(businessPhoneNumber, "") !== null;
 
     // Si el carrito está vacío, no renderizamos absolutamente nada
     if (totalItems === 0) return null;
 
-    // Hito 3: Compilador del mensaje de WhatsApp
     const handleWhatsAppCheckout = () => {
-        let message = `¡Hola! Quisiera hacer un pedido 🛒\n\n`;
-        message += `*Restaurante:* ${businessName}\n`;
-        message += `*Cliente:* [Escribe tu nombre y dirección aquí]\n\n`;
-        message += `*Mi Pedido:*\n`;
+        const message = [
+            `Hola, quisiera consultar este pedido a ${businessName}:`,
+            "",
+            ...items.map((item) => `• ${item.quantity} × ${item.title}`),
+            "",
+            "Por favor, confirma disponibilidad y condiciones de entrega.",
+        ].join("\n");
+        if (!sellerMatchesCart) {
+            setMessageStatus("El carrito pertenece a otro restaurante. Abre el menú de ese negocio para preparar su consulta.");
+            return;
+        }
+        const whatsappUrl = getSellerWhatsAppUrl(businessPhoneNumber, message);
+        if (!whatsappUrl) {
+            setMessageStatus("Este restaurante no tiene un teléfono válido para WhatsApp. No se ha abierto ninguna conversación.");
+            return;
+        }
 
-        items.forEach((item) => {
-            message += `${item.quantity}x ${item.title} - $${(item.price * item.quantity).toFixed(2)}\n`;
-        });
-
-        message += `--\n`;
-        message += `*Total a Pagar:* $${totalPrice.toFixed(2)}\n`;
-
-        // Codificamos el texto para que la URL sea válida
-        const encodedMessage = encodeURIComponent(message);
-        // Aseguramos que el número no tenga espacios ni el signo +
-        const cleanPhone = businessPhoneNumber.replace(/\D/g, '');
-
-        const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodedMessage}`;
-
-        // Abrimos WhatsApp en una nueva pestaña/app
-        window.open(whatsappUrl, "_blank");
-
-        // Opcional: Cerrar el modal al enviar (puedes usar clearCart() aquí si deseas vaciar el pedido)
-        setIsOpen(false);
+        const whatsappWindow = window.open(whatsappUrl, "_blank");
+        if (!whatsappWindow) {
+            setMessageStatus("El navegador bloqueó WhatsApp. No se ha enviado ningún pedido; permite ventanas emergentes e inténtalo de nuevo.");
+            return;
+        }
+        whatsappWindow.opener = null;
+        setMessageStatus("Se abrió un borrador en WhatsApp. Revísalo y envíalo allí si quieres completar el pedido.");
     };
 
     return (
@@ -130,11 +134,23 @@ export default function FloatingCartBar({ businessName, businessPhoneNumber }: F
                         </div>
 
                         {/* Botón "Siguiente" estilo Mockup */}
+                        {!sellerMatchesCart && (
+                            <p className="mb-3 text-sm text-amber-800" role="alert">
+                                El carrito pertenece a otro restaurante. No se compartirán sus productos con este negocio.
+                            </p>
+                        )}
+                        {!sellerPhoneIsValid && (
+                            <p className="mb-3 text-sm text-amber-800" role="alert">
+                                Este restaurante no tiene un teléfono válido para WhatsApp. No se puede preparar el pedido por esta vía.
+                            </p>
+                        )}
+                        {messageStatus && <p className="mb-3 text-sm text-gray-700" role="status">{messageStatus}</p>}
                         <button
                             onClick={handleWhatsAppCheckout}
+                            disabled={!sellerMatchesCart || !sellerPhoneIsValid}
                             className="w-full bg-[#D32F2F] text-white rounded-lg p-3 text-base font-bold text-center hover:bg-red-700 active:scale-95 transition-all"
                         >
-                            Siguiente
+                            Preparar pedido en WhatsApp
                         </button>
                     </div>
                 </div>

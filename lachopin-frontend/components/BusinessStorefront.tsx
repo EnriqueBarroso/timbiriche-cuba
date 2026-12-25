@@ -4,8 +4,10 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MapPin, Clock, ShoppingBag, MessageCircle, ArrowLeft, Images } from "lucide-react";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
-import { formatDualPrice, formatPrice } from "@/lib/utils";
+import { formatDualPrice } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
+import AddToCartButton from "@/components/AddToCartButton";
+import { getSellerWhatsAppUrl } from "@/lib/contact";
 
 // Los productos de tipo EATS usan texto libre en español ("Entradas",
 // "Postres"...) como categoría, así que se muestran tal cual. Los de tipo
@@ -23,15 +25,6 @@ function categoryLabel(category: string) {
 // Paleta cálida (terracota + crema) para la tienda pública.
 const TERRACOTTA = "#B84C24";
 const CREAM = "#FBF3EA";
-
-function cleanPhone(phone: string) {
-  return phone.replace(/\D/g, "");
-}
-
-function whatsappLink(phoneNumber: string, message: string) {
-  const phone = cleanPhone(phoneNumber || "");
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-}
 
 function businessTypeLabel(business: ApiBusiness) {
   if (business.isRestaurant) return "Paladar";
@@ -71,6 +64,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
       : null;
 
   const contactMessage = `¡Hola! Vi "${business.storeName}" en LaChopin y quisiera más información.`;
+  const contactUrl = getSellerWhatsAppUrl(business.phoneNumber, contactMessage);
 
   return (
     <main className="min-h-screen flex justify-center font-sans" style={{ backgroundColor: CREAM }}>
@@ -124,14 +118,20 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
 
         {/* CTA WHATSAPP */}
         <div className="px-5 mt-4">
-          <a
-            href={whatsappLink(business.phoneNumber, contactMessage)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="w-full flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-2xl font-black text-base shadow-lg shadow-green-900/10 hover:brightness-105 active:scale-[0.98] transition-all"
-          >
-            <MessageCircle size={20} /> Contactar por WhatsApp
-          </a>
+          {contactUrl ? (
+            <a
+              href={contactUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 bg-[#25D366] text-white py-3.5 rounded-2xl font-black text-base shadow-lg shadow-green-900/10 hover:brightness-105 active:scale-[0.98] transition-all"
+            >
+              <MessageCircle size={20} /> Contactar por WhatsApp
+            </a>
+          ) : (
+            <p role="status" className="rounded-2xl bg-white px-4 py-3 text-center text-sm text-gray-600">
+              Este negocio no tiene un teléfono válido para WhatsApp. Puedes explorar sus productos y añadirlos al carrito.
+            </p>
+          )}
         </div>
 
         {/* STATS DE CONFIANZA (datos reales, sin cifras inventadas) */}
@@ -238,10 +238,10 @@ function ProductCard({
 }) {
   const image = product.images[0]?.url || null;
   const extraImages = product.images.length - 1;
-  const orderMessage = `¡Hola! Quisiera pedir: *${product.title}* (${formatPrice(
-    product.price,
-    product.currency,
-  )})\n\n*Negocio:* ${business.storeName}`;
+  const contactUrl = getSellerWhatsAppUrl(
+    business.phoneNumber,
+    `Hola, vi *${product.title}* en la tienda de ${business.storeName} en LaChopin. ¿Podrías confirmarme si sigue disponible?`,
+  );
 
   return (
     <div className="bg-white rounded-3xl border border-black/5 shadow-sm overflow-hidden flex flex-col">
@@ -272,14 +272,26 @@ function ProductCard({
         {product.description && (
           <p className="text-sm text-gray-500 leading-relaxed">{product.description}</p>
         )}
-        <a
-          href={whatsappLink(business.phoneNumber, orderMessage)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="self-start mt-2 inline-flex items-center gap-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold px-3.5 py-1.5 rounded-full hover:bg-green-100 transition-colors active:scale-95"
-        >
-          <MessageCircle size={13} /> Pedir por WhatsApp
-        </a>
+        {contactUrl ? (
+          <a
+            href={contactUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="self-start mt-2 inline-flex items-center gap-1.5 bg-green-50 text-green-700 border border-green-200 text-xs font-bold px-3.5 py-1.5 rounded-full hover:bg-green-100 transition-colors active:scale-95"
+          >
+            <MessageCircle size={13} /> Consultar por WhatsApp
+          </a>
+        ) : (
+          <p className="mt-2 text-xs text-amber-800" role="status">
+            WhatsApp no disponible: teléfono del negocio ausente o no válido.
+          </p>
+        )}
+        <AddToCartButton
+          product={{
+            ...product,
+            business: { id: business.id, storeName: business.storeName },
+          }}
+        />
       </div>
     </div>
   );

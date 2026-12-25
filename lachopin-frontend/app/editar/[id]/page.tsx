@@ -1,5 +1,5 @@
-import { getProductById, getBusinessByOwnerId } from "@/lib/api";
-import { currentUser } from "@clerk/nextjs/server";
+import { getProductByIdForManagement, getBusinessByOwnerId } from "@/lib/api";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { notFound, redirect } from "next/navigation";
 import EditForm from "@/components/EditForm";
 import FoodEditForm from "@/components/FoodEditForm";
@@ -15,8 +15,8 @@ export default async function EditPage({ params }: Props) {
   const { id } = await params;
 
   const [product, currentBusiness] = await Promise.all([
-    getProductById(id).catch(() => null),
-    getBusinessByOwnerId(user.id),
+    getProductByIdForManagement(id, (await (await auth()).getToken()) ?? undefined).catch(() => null),
+    getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined),
   ]);
 
   if (!product) return notFound();

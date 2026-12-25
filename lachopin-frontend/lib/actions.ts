@@ -26,6 +26,8 @@ import {
   getBusinessByEmail,
   getBusinessByOwnerId,
   getBusinessProducts,
+  getBusinessProductsForOwner,
+  getProductByIdForManagement,
   updateProduct as apiUpdateProduct,
   deleteProduct as apiDeleteProduct,
   createProduct as apiCreateProduct,
@@ -120,9 +122,9 @@ export async function getProducts({
 export async function getMyProducts() {
   const user = await currentUser();
   if (!user) return [];
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
   if (!business) return [];
-  return getBusinessProducts(business.id);
+  return getBusinessProductsForOwner(business.id, (await getToken()) ?? undefined);
 }
 
 // 3. BORRAR PRODUCTO
@@ -130,10 +132,10 @@ export async function deleteProduct(productId: string) {
   const user = await currentUser();
   if (!user) return { error: "No autorizado" };
 
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
   if (!business) return { error: "No se encontró perfil de vendedor" };
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
+  const product = await getProductByIdForManagement(productId, (await getToken()) ?? undefined).catch(() => null);
   if (!product || product.businessId !== business.id) {
     return { error: "No tienes permiso para borrar este producto" };
   }
@@ -159,7 +161,7 @@ export async function createProduct(data: {
   const user = await currentUser();
   if (!user) throw new Error("Debes iniciar sesión");
 
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
 
   if (!business) throw new Error("Debes configurar tu perfil antes de publicar");
 
@@ -193,10 +195,10 @@ export async function updateProduct(productId: string, data: {
   const user = await currentUser();
   if (!user) throw new Error("No autorizado");
 
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
   if (!business) throw new Error("No se encontró perfil de vendedor");
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
+  const product = await getProductByIdForManagement(productId, (await getToken()) ?? undefined).catch(() => null);
   if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
 
   const token = await getToken();
@@ -212,7 +214,7 @@ export async function updateProduct(productId: string, data: {
 export async function syncUserAction() {
   const user = await currentUser();
   if (!user) return;
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
   if (business) {
     const token = await getToken();
     await updateBusiness(business.id, { avatar: user.imageUrl }, token ?? undefined);
@@ -223,10 +225,10 @@ export async function toggleProductStatus(productId: string) {
   const user = await currentUser();
   if (!user) throw new Error("No autorizado");
 
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
   if (!business) throw new Error("No se encontró perfil de vendedor");
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId)).catch(() => null);
+  const product = await getProductByIdForManagement(productId, (await getToken()) ?? undefined).catch(() => null);
   if (!product || product.businessId !== business.id) throw new Error("No tienes permiso");
 
   const newStatus = !product.isSold;
@@ -250,7 +252,7 @@ export async function getPromotedProducts() {
 export async function togglePromotedStatus(productId: string) {
   await requireAdmin();
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId));
+  const product = await getProductByIdForManagement(productId, (await getToken()) ?? undefined);
   const token = await getToken();
   await apiUpdateProduct(productId, { isPromoted: !product.isPromoted }, token ?? undefined);
 

@@ -1,10 +1,10 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { getBusinessByOwnerId } from "@/lib/api";
 import { redirect } from "next/navigation";
 import { MessageCircle, Store } from "lucide-react";
+import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 
-const WHATSAPP_URL =
-  "https://wa.me/34666953174?text=Hola%2C%20quiero%20información%20sobre%20tener%20mi%20tienda%20en%20LaChopin";
+const WHATSAPP_URL = getLaChopinWhatsAppUrl("Hola, quiero información sobre tener mi tienda en LaChopin");
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +12,7 @@ export default async function ProfilePage() {
   const user = await currentUser();
   if (!user) return null;
 
-  const business = await getBusinessByOwnerId(user.id).catch(() => null);
+  const business = await getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined).catch(() => null);
 
   // Las tiendas se dan de alta manualmente desde el panel de admin — este
   // usuario ya tiene una, así que lo mandamos directo a su editor real en

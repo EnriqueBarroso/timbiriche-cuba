@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { getBusinessBySlug, getBusinessByOwnerId } from "@/lib/api";
 import { isAdmin } from "@/lib/utils";
 import NewProductForm from "./NewProductForm";
@@ -17,7 +17,7 @@ export default async function NewProductPage({ params }: Props) {
 
   const [business, currentBusiness] = await Promise.all([
     getBusinessBySlug(slug).catch(() => null),
-    user ? getBusinessByOwnerId(user.id).catch(() => null) : Promise.resolve(null),
+    user ? getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined).catch(() => null) : Promise.resolve(null),
   ]);
 
   if (!business) notFound();

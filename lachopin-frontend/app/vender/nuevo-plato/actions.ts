@@ -16,7 +16,7 @@ export async function createFoodProduct(formData: FormData) {
   const user = await currentUser();
   if (!user) throw new Error("No autorizado");
 
-  const business = await getBusinessByOwnerId(user.id);
+  const business = await getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined);
   if (!business) throw new Error("Vendedor no encontrado");
 
   let finalImageUrl = "/placeholder.png";

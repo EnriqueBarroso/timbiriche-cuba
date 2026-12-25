@@ -13,7 +13,7 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
 
   const [business, currentBusiness] = await Promise.all([
     getBusinessBySlug(slug).catch(() => null),
-    user ? getBusinessByOwnerId(user.id) : Promise.resolve(null),
+    user ? getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined) : Promise.resolve(null),
   ]);
 
   if (!business) notFound();

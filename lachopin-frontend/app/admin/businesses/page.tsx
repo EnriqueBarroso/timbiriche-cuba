@@ -1,6 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { getBusinesses, updateBusiness, type ApiBusiness } from "@/lib/api";
+import { getBusinessesAdmin, updateBusiness, type ApiBusiness } from "@/lib/api";
 import { Check, X, Star, Search } from "lucide-react";
 import CreateBusinessForm from "@/app/admin/components/CreateBusinessForm";
 
@@ -23,7 +23,7 @@ interface Props {
 export default async function AdminBusinessesPage({ searchParams }: Props) {
   const { q } = await searchParams;
 
-  const allBusinesses = await getBusinesses().catch(() => []);
+  const allBusinesses = await getBusinessesAdmin(undefined, await (await auth()).getToken() ?? undefined).catch(() => []);
 
   const businesses = q
     ? allBusinesses.filter((s) => s.storeName.toLowerCase().includes(q.toLowerCase()))

@@ -1,4 +1,5 @@
-import { getBusinesses, getProducts, getProductsPage } from "@/lib/api";
+import { getBusinessesAdmin, getProducts, getProductsPage } from "@/lib/api";
+import { auth } from "@clerk/nextjs/server";
 import { formatPrice } from "@/lib/utils";
 import { Store, PackagePlus, ShieldAlert, Package } from "lucide-react";
 
@@ -6,8 +7,8 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const [allBusinesses, pendingBusinesses, recentProducts, productsPage] = await Promise.all([
-    getBusinesses().catch(() => []),
-    getBusinesses({ isVerified: false }).catch(() => []),
+    getBusinessesAdmin(undefined, await (await auth()).getToken() ?? undefined).catch(() => []),
+    getBusinessesAdmin({ isVerified: false }, await (await auth()).getToken() ?? undefined).catch(() => []),
     getProducts({ limit: 5 }).catch(() => []),
     getProductsPage({ page: 1, limit: 1 }).catch(() => ({ total: 0, products: [], totalPages: 0, currentPage: 1 })),
   ]);

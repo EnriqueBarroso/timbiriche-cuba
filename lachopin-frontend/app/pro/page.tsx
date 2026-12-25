@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { Check, Star, Zap } from "lucide-react";
 import type { Metadata } from "next";
+import { getLaChopinWhatsAppUrl } from "@/lib/contact";
+
+const WHATSAPP_URL = getLaChopinWhatsAppUrl(
+  "Hola, me interesa unirme a la lista de espera para el plan Vendedor Pro en LaChopin.",
+);
 
 export const metadata: Metadata = {
   title: "Premium",
@@ -76,7 +81,7 @@ export default function PremiumPage() {
           </ul>
 
           <Link
-            href="https://wa.me/34666953174?text=Hola,%20me%20interesa%20unirme%20a%20la%20lista%20de%20espera%20para%20el%20plan%20Vendedor%20Pro%20en%20LaChopin."
+            href={WHATSAPP_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="block text-center w-full py-3 px-6 rounded-xl bg-blue-600 font-bold text-white hover:bg-blue-500 transition-colors"

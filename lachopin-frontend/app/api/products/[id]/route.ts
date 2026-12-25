@@ -1,7 +1,7 @@
 // Thin proxy to the NestJS DELETE /products/:id endpoint.
 import { NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { getBusinessByOwnerId, getProductById, deleteProduct } from "@/lib/api";
+import { getBusinessByOwnerId, getProductByIdForManagement, deleteProduct } from "@/lib/api";
 
 export async function DELETE(
   _request: Request,
@@ -14,8 +14,8 @@ export async function DELETE(
     const { id } = await params;
 
     const [product, business] = await Promise.all([
-      getProductById(id).catch(() => null),
-      getBusinessByOwnerId(user.id),
+      getProductByIdForManagement(id, (await (await auth()).getToken()) ?? undefined).catch(() => null),
+      getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined),
     ]);
 
     if (!product) return NextResponse.json({ error: "Producto no encontrado" }, { status: 404 });
