@@ -271,6 +271,12 @@ export async function getProductById(id: string): Promise<ApiProduct> {
   return apiFetch<ApiProduct>(`/products/${id}`);
 }
 
+// Como getProductById, pero también devuelve productos vendidos o desactivados
+// (la ruta pública da 410). La API solo lo permite al dueño y al admin.
+export async function getProductForManagement(id: string, token?: string): Promise<ApiProduct> {
+  return apiFetch<ApiProduct>(`/products/${id}/manage`, { token });
+}
+
 export async function recordProductView(id: string): Promise<void> {
   await apiFetch<{ success: boolean }>(`/products/${id}/view`, { method: 'POST' });
 }
@@ -410,6 +416,14 @@ export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness 
 export async function getBusinessProducts(businessId: string): Promise<ApiProduct[]> {
   if (!businessId) throw new Error('getBusinessProducts: businessId es requerido.');
   return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products`);
+}
+
+// Incluye vendidos y desactivados. La API solo lo permite al dueño y al admin.
+export async function getBusinessProductsForManagement(
+  businessId: string,
+  token?: string,
+): Promise<ApiProduct[]> {
+  return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products/manage`, { token });
 }
 
 export async function updateBusiness(

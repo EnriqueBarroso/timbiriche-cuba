@@ -25,7 +25,7 @@ import {
   getFlashOffers as apiGetFlashOffers,
   getBusinessByEmail,
   getBusinessByOwnerId,
-  getBusinessProducts,
+  getBusinessProductsForManagement,
   updateProduct as apiUpdateProduct,
   deleteProduct as apiDeleteProduct,
   createProduct as apiCreateProduct,
@@ -122,7 +122,8 @@ export async function getMyProducts() {
   if (!user) return [];
   const business = await getBusinessByOwnerId(user.id);
   if (!business) return [];
-  return getBusinessProducts(business.id);
+  const token = await getToken();
+  return getBusinessProductsForManagement(business.id, token ?? undefined);
 }
 
 // 3. BORRAR PRODUCTO
@@ -228,7 +229,8 @@ export async function getPromotedProducts() {
 export async function togglePromotedStatus(productId: string) {
   await requireAdmin();
 
-  const product = await import("@/lib/api").then((m) => m.getProductById(productId));
+  const product = await getManageableProduct(productId);
+  if (!product) throw new Error("No se encontró el producto");
   const token = await getToken();
   await apiUpdateProduct(productId, { isPromoted: !product.isPromoted }, token ?? undefined);
 

@@ -91,6 +91,7 @@ npm run start:dev
 - **Privada** (`ApiBusinessPrivate`), siempre con Bearer:
   - `GET /businesses/me` → `getMyBusiness(token)`: negocio completo del usuario del token (404 → `null`).
   - `GET /businesses/admin` → `getBusinessesAdmin(token)`: listado completo, solo admin. En el panel se usa vía `app/admin/getAdminBusinesses.ts`.
+  - Productos vendidos o desactivados: `GET /products/:id` da 410 y `GET /businesses/:id/products` los oculta. El dueño y el admin usan `/products/:id/manage` y `/businesses/:id/products/manage` (`getProductForManagement`, `getBusinessProductsForManagement`).
   - `GET /businesses/email/:email` → `getBusinessByEmail(email, token)`: solo admin.
 - `GET /businesses/following` y `POST /businesses/:id/follow` toman el usuario del token (no se envía `userId`/`followerId`).
 - ⚠️ Los formularios que editan un negocio deben cargar la vista **privada**: con la pública, un `zelleEmail` guardado con Zelle desactivado llega como `null` y se borraría al guardar (ver `/vendedor/[slug]/editar`).

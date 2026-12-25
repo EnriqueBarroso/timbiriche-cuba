@@ -1,6 +1,6 @@
 import "server-only";
-import { currentUser } from "@clerk/nextjs/server";
-import { getBusinessByOwnerId, getBusinessBySlug, getProductById } from "@/lib/api";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getBusinessByOwnerId, getBusinessBySlug, getProductForManagement, ApiError } from "@/lib/api";
 import type { ApiBusiness, ApiProduct } from "@/lib/api";
 import { isAdmin } from "@/lib/utils";
 
@@ -25,13 +25,15 @@ export async function getManageableBusiness(slug?: string): Promise<ApiBusiness 
 
 /** Producto que el usuario conectado puede editar o borrar, o null. */
 export async function getManageableProduct(productId: string): Promise<ApiProduct | null> {
-  const user = await currentUser();
-  if (!user) return null;
+  const { getToken } = await auth();
+  const token = await getToken();
+  if (!token) return null;
 
-  const product = await getProductById(productId).catch(() => null);
-  if (!product) return null;
-  if (isAdmin(user.emailAddresses[0]?.emailAddress)) return product;
-
-  const own = await getBusinessByOwnerId(user.id);
-  return own && own.id === product.businessId ? product : null;
+  // El permiso lo decide la API, que da 403 si no es el dueño ni el admin.
+  try {
+    return await getProductForManagement(productId, token);
+  } catch (error) {
+    if (error instanceof ApiError && [401, 403, 404].includes(error.status)) return null;
+    throw error;
+  }
 }

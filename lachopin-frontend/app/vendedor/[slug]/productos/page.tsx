@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { currentUser } from "@clerk/nextjs/server";
-import { getBusinessBySlug, getBusinessByOwnerId, getBusinessProducts } from "@/lib/api";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { getBusinessBySlug, getBusinessByOwnerId, getBusinessProductsForManagement } from "@/lib/api";
 import { isAdmin } from "@/lib/utils";
 import { ArrowLeft, Plus } from "lucide-react";
 import ProductsList from "./ProductsList";
@@ -33,7 +33,9 @@ export default async function BusinessProductsPage({ params }: Props) {
     redirect("/");
   }
 
-  const products = await getBusinessProducts(business.id).catch(() => []);
+  const { getToken } = await auth();
+  const token = await getToken();
+  const products = await getBusinessProductsForManagement(business.id, token ?? undefined).catch(() => []);
 
   return (
     <main className="min-h-screen flex justify-center font-sans" style={{ backgroundColor: CREAM }}>
