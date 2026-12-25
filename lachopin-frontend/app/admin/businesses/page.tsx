@@ -1,5 +1,6 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
+import Link from "next/link";
 import { updateBusiness, type ApiBusiness } from "@/lib/api";
 import { getAdminBusinesses } from "@/app/admin/getAdminBusinesses";
 import { Check, X, Star, Search } from "lucide-react";
@@ -70,6 +71,13 @@ export default async function AdminBusinessesPage({ searchParams }: Props) {
                       </div>
                       <p className="text-xs text-gray-500">{business.email}</p>
                       <p className="text-xs text-gray-400">{business._count.products} productos • {business._count.followers} seguidores</p>
+                      {business.slug && (
+                        <p className="mt-1 flex gap-3 text-xs font-medium text-blue-600">
+                          <Link href={`/vendedor/${business.slug}`} className="hover:underline">Ver tienda</Link>
+                          <Link href={`/vendedor/${business.slug}/editar`} className="hover:underline">Editar tienda</Link>
+                          <Link href={`/vendedor/${business.slug}/productos`} className="hover:underline">Productos</Link>
+                        </p>
+                      )}
                     </div>
                   </div>
 

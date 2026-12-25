@@ -157,6 +157,7 @@ export interface UpdateProductPayload {
 
 export interface UpdateBusinessPayload {
   storeName?: string;
+  description?: string;
   email?: string;
   phoneNumber?: string;
   isWholesale?: boolean;
@@ -260,6 +261,15 @@ export async function getProductsPage(
 ): Promise<ProductsPage> {
   const query = buildQuery({ ...filters });
   return apiFetch<ProductsPage>(`/products${query}`);
+}
+
+// Como getProductsPage, pero con vendidos y desactivados. Solo admin.
+export async function getAdminProductsPage(
+  filters: ProductFilters & { page: number; limit?: number },
+  token?: string,
+): Promise<ProductsPage> {
+  const query = buildQuery({ ...filters });
+  return apiFetch<ProductsPage>(`/products/admin${query}`, { token });
 }
 
 export async function getPromotedProducts(): Promise<ApiProduct[]> {

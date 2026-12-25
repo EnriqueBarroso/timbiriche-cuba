@@ -1,7 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { getProductsPage, deleteProduct, updateProduct } from "@/lib/api";
+import { getAdminProductsPage, deleteProduct, updateProduct } from "@/lib/api";
 import { getAdminBusinesses } from "@/app/admin/getAdminBusinesses";
+import AvailabilityToggle from "@/app/vendedor/[slug]/productos/AvailabilityToggle";
 import { formatPrice } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
 import { Trash2, PackagePlus, ChevronLeft, ChevronRight } from "lucide-react";
@@ -21,14 +22,18 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   const { businessId, page } = await searchParams;
   const currentPage = Math.max(1, Number(page) || 1);
 
+  const { getToken } = await auth();
+  const token = await getToken();
+
   const [allBusinesses, productsPage] = await Promise.all([
     getAdminBusinesses(),
-    getProductsPage({ page: currentPage, limit: PAGE_SIZE, businessId: businessId || undefined }).catch(() => ({
-      products: [],
-      total: 0,
-      totalPages: 0,
-      currentPage: 1,
-    })),
+    getAdminProductsPage(
+      { page: currentPage, limit: PAGE_SIZE, businessId: businessId || undefined },
+      token ?? undefined,
+    ).catch((error) => {
+      console.error("Error al obtener los productos para el panel de admin:", error);
+      return { products: [], total: 0, totalPages: 0, currentPage: 1 };
+    }),
   ]);
 
   const businessOptions = allBusinesses.map((s) => ({ id: s.id, storeName: s.storeName }));
@@ -92,6 +97,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <AvailabilityToggle productId={product.id} initialIsSold={product.isSold} />
                     <PromoteButton productId={product.id} isPromoted={product.isPromoted} />
                     <form action={async () => {
                       "use server";

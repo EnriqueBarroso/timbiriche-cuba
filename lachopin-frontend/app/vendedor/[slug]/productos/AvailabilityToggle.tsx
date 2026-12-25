@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Power, PowerOff } from "lucide-react";
+import { toast } from "sonner";
 import { toggleProductAvailability } from "@/app/mis-publicaciones/actions";
 
 interface Props {
@@ -27,14 +27,17 @@ export default function AvailabilityToggle({ productId, initialIsSold }: Props) 
     // 3. Si falla, revertimos el cambio visual
     if (result?.error) {
       setIsAvailable(!next);
+      toast.error("No se pudo cambiar el estado. Inténtalo de nuevo.");
+      return;
     }
+    toast.success(next ? "Producto disponible de nuevo" : "Marcado como vendido");
   };
 
   return (
     <button
       type="button"
       onClick={handleToggle}
-      className={`w-9 h-9 flex items-center justify-center rounded-full border transition-colors ${
+      className={`shrink-0 self-center rounded-full border px-2.5 py-2 text-[11px] font-bold transition-colors ${
         isAvailable
           ? "text-green-600 bg-green-50 border-green-100"
           : "text-red-600 bg-red-50 border-red-100"
@@ -42,7 +45,7 @@ export default function AvailabilityToggle({ productId, initialIsSold }: Props) 
       aria-label={isAvailable ? "Marcar como vendido" : "Marcar como disponible"}
       title={isAvailable ? "Disponible — clic para marcar vendido" : "Vendido — clic para marcar disponible"}
     >
-      {isAvailable ? <Power size={15} /> : <PowerOff size={15} />}
+      {isAvailable ? "Disponible" : "Vendido"}
     </button>
   );
 }
