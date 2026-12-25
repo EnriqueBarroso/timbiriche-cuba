@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { getBusinessByOwnerId } from "@/lib/api";
 import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 import { redirect } from "next/navigation";
@@ -12,7 +12,7 @@ export default async function ProfilePage() {
   const user = await currentUser();
   if (!user) return null;
 
-  const business = await getBusinessByOwnerId(user.id).catch(() => null);
+  const business = await getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined).catch(() => null);
 
   // Las tiendas se dan de alta manualmente desde el panel de admin — este
   // usuario ya tiene una, así que lo mandamos directo a su editor real en

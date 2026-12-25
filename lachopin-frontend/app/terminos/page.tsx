@@ -1,7 +1,7 @@
 import { Scale, Shield, AlertCircle, FileText } from "lucide-react";
 import Link from "next/link";
+import { LACHOPIN_CONTACT_EMAIL, getLaChopinWhatsAppUrl } from "@/lib/contact";
 import type { Metadata } from "next";
-import { LACHOPIN_WHATSAPP_DISPLAY, getLaChopinWhatsAppUrl } from "@/lib/contact";
 
 export const metadata: Metadata = {
   title: "Términos y Condiciones",
@@ -171,12 +171,12 @@ export default function TerminosPage() {
               </p>
               <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                 <p className="font-bold mb-2">Email:</p>
-                <a href="mailto:legal@lachopin.com" className="text-blue-600 hover:underline">
-                  legal@lachopin.com
+                <a href={`mailto:${LACHOPIN_CONTACT_EMAIL}`} className="text-blue-600 hover:underline">
+                  {LACHOPIN_CONTACT_EMAIL}
                 </a>
                 <p className="font-bold mt-4 mb-2">WhatsApp:</p>
                 <a href={getLaChopinWhatsAppUrl()} className="text-blue-600 hover:underline">
-                  {LACHOPIN_WHATSAPP_DISPLAY}
+                  +34 666 95 31 74
                 </a>
               </div>
             </div>

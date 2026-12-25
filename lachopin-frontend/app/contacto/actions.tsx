@@ -16,8 +16,7 @@ export async function sendContactEmail(formData: FormData) {
   }
 
   try {
-    const { data, error } = await resend.emails.send({
-      // Cambiar a un remitente de lachopin.com cuando verifiques tu dominio en Resend
+    const { error } = await resend.emails.send({
       from: "LaChopin <onboarding@resend.dev>",
       to: [LACHOPIN_CONTACT_EMAIL],
       replyTo: email,

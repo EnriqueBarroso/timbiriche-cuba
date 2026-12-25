@@ -12,6 +12,8 @@ import { currentUser } from "@clerk/nextjs/server"
 import { checkIfFollowing } from '@/lib/actions'
 import { formatPrice, optimizeImage } from '@/lib/utils'
 import { ProductCard } from '@/components/ProductCard'
+import AddToCartButton from '@/components/AddToCartButton'
+import { getSellerWhatsAppUrl } from '@/lib/contact'
 
 export const dynamic = "force-dynamic";
 
@@ -92,11 +94,11 @@ export default async function ProductPage({ params }: Props) {
     .slice(0, 4);
 
   const rawPhone = product.business?.phoneNumber || '';
-  const phone = rawPhone.replace(/\D/g, '');
-  const hasPhone = phone.length >= 8;
-  const whatsappUrl = hasPhone
-    ? `https://wa.me/${phone}?text=${encodeURIComponent(`Hola, vi *${product.title}* en LaChopin. Me interesa comprarlo.`)}`
-    : '#';
+  const whatsappUrl = getSellerWhatsAppUrl(
+    rawPhone,
+    `Hola, vi *${product.title}* en LaChopin. ¿Podrías confirmarme si sigue disponible?`,
+  );
+  const hasPhone = whatsappUrl !== null;
 
   const businessName = product.business?.storeName || 'Vendedor LaChopin';
   const avatarUrl = product.business?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName)}&background=random`;
@@ -284,7 +286,7 @@ export default async function ProductPage({ params }: Props) {
 
       {/* 4. Sticky Footer */}
       <div
-        className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 shadow-[0_-10px_20px_rgba(0,0,0,0.1)] z-[100]"
+        className="fixed bottom-16 left-0 right-0 z-[100] border-t border-gray-200 bg-white shadow-[0_-10px_20px_rgba(0,0,0,0.1)] md:bottom-0"
         style={{ paddingBottom: 'calc(env(safe-area-inset-bottom) + 16px)', paddingTop: '12px', paddingLeft: '12px', paddingRight: '12px' }}
       >
         <div className="max-w-4xl mx-auto flex items-center gap-2 md:gap-3">
@@ -311,15 +313,17 @@ export default async function ProductPage({ params }: Props) {
                 <ShareButton title={product.title} text={`Mira esto en LaChopin: ${product.title}`} />
               </div>
 
+              <AddToCartButton product={product} compact disabled={product.isSold} />
+
               {hasPhone ? (
                 <a
-                  href={whatsappUrl}
+                  href={whatsappUrl!}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex-1 bg-[#25D366] hover:bg-[#20bd5a] text-white h-12 md:h-14 rounded-full font-bold flex items-center justify-center gap-1.5 md:gap-2 shadow-lg shadow-green-200/50 active:scale-95 transition-all"
                 >
                   <MessageCircle size={22} fill="white" className="text-white shrink-0" />
-                  <span className="text-sm md:text-base">{hasVerifiedZelleContact ? "Pagar con Zelle" : "Contactar"}</span>
+                  <span className="text-sm md:text-base">Consultar por WhatsApp</span>
                 </a>
               ) : (
                 <button disabled className="flex-1 bg-gray-100 text-gray-400 h-12 md:h-14 rounded-full font-bold flex items-center justify-center gap-1.5 md:gap-2 cursor-not-allowed border border-gray-200">

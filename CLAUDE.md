@@ -38,6 +38,7 @@ npm run start:dev
 - `app/` — rutas (App Router). Páginas clave: `/`, `/categorias`, `/product/[id]`, `/vender/nuevo`, `/vender/nuevo-plato`, `/vendedor/[slug]`, `/vendedor/dashboard`, `/perfil`, `/favoritos`, `/mis-publicaciones`, `/eats`, `/admin`, `/sign-in`, `/sign-up`, `/checkout`, `/carrito`.
 - `components/` — UI (ProductCard, CategoryCard, HeroCarousel, Navbar, Newsletter, MainWrapper, ui/* shadcn-style).
 - `contexts/` — `CartContext` (persistencia localStorage), `FavoritesContext`.
+  - Carrito: cada producto guarda su `businessId`. `/checkout` agrupa por vendedor y vuelve a comprobar precio, stock y teléfono en el servidor (`app/checkout/actions.ts` → `lib/cart-vendor-resolution.ts`) antes de preparar un WhatsApp por vendedor. Los teléfonos de vendedores se validan con `getSellerWhatsAppUrl` (`lib/contact.ts`).
 - `lib/`:
   - `api.ts` — cliente HTTP (`apiFetch`) hacia el backend, tipos Product/Business/Order/Favorite. Los fallos HTTP lanzan `ApiError`: comparar `error.status`, nunca el texto del mensaje.
   - `contact.ts` — única fuente del WhatsApp y el email de contacto públicos (`getLaChopinWhatsAppUrl`, `LACHOPIN_CONTACT_EMAIL`). No escribir números ni enlaces `wa.me` de LaChopin a mano.

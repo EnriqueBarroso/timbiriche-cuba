@@ -13,7 +13,7 @@ export interface BusinessInProduct {
   storeName: string;
   slug: string | null;
   avatar: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   isVerified: boolean;
   isRestaurant: boolean;
   rating: number;
@@ -68,7 +68,7 @@ export interface ApiBusiness {
   isWholesale: boolean;
   avatar: string | null;
   coverImage: string | null;
-  phoneNumber: string;
+  phoneNumber: string | null;
   address: string | null;
   openTime: string | null;
   closeTime: string | null;
@@ -191,12 +191,14 @@ interface ApiFetchOptions extends Omit<RequestInit, 'headers'> {
 // Error HTTP de la API. Para distinguir casos (p. ej. 404) se compara `status`,
 // nunca el texto del mensaje: ese viene del body y puede cambiar.
 export class ApiError extends Error {
-  readonly status: number;
-
-  constructor(status: number, message: string) {
+  constructor(
+    readonly status: number,
+    message: string,
+    // Código propio de la API cuando lo envía (p. ej. PRODUCT_SOLD).
+    readonly code?: string,
+  ) {
     super(message);
     this.name = 'ApiError';
-    this.status = status;
   }
 }
 
@@ -220,14 +222,16 @@ async function apiFetch<T>(path: string, options?: ApiFetchOptions): Promise<T> 
 
   if (!res.ok) {
     let message = `Error ${res.status} en ${path}`;
+    let code: string | undefined;
     try {
       const body = await res.json();
       // El ValidationPipe de NestJS devuelve `message` como array de textos
       if (body?.message) message = [body.message].flat().join(', ');
+      if (typeof body?.code === 'string') code = body.code;
     } catch {
       // response without JSON body — use default message
     }
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, code);
   }
 
   return res.json() as Promise<T>;
@@ -403,10 +407,15 @@ export async function getBusinessesAdmin(token?: string): Promise<ApiBusinessPri
 
 // Resuelve el negocio de un usuario de Clerk vía Business.ownerUserId. Devuelve
 // la vista pública: sirve cuando solo hacen falta id/slug (p. ej. en Navbar).
-export async function getBusinessByOwnerId(userId: string): Promise<ApiBusiness | null> {
+export async function getBusinessByOwnerId(
+  userId: string,
+  token?: string,
+): Promise<ApiBusiness | null> {
   if (!userId) return null;
   try {
-    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`);
+    return await apiFetch<ApiBusiness>(`/businesses/owner/${encodeURIComponent(userId)}`, {
+      token,
+    });
   } catch (error: unknown) {
     if (error instanceof ApiError && error.status === 404) return null;
     throw error;

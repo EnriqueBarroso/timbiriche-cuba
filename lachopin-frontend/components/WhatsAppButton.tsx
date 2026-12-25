@@ -1,5 +1,5 @@
-// components/WhatsAppButton.tsx
 import { MessageCircle } from "lucide-react";
+import { getSellerWhatsAppUrl } from "@/lib/contact";
 
 interface Props {
   phoneNumber: string | null;
@@ -7,36 +7,27 @@ interface Props {
 }
 
 export default function WhatsAppButton({ phoneNumber, productTitle }: Props) {
-  
-  // 1. Si no hay teléfono, mostramos un botón deshabilitado
-  if (!phoneNumber) {
+  const message = `Hola, vi *${productTitle}* en LaChopin. ¿Podrías confirmarme si sigue disponible?`;
+  const whatsappUrl = getSellerWhatsAppUrl(phoneNumber, message);
+
+  if (!whatsappUrl) {
     return (
-      <button disabled className="w-full py-3 bg-gray-200 text-gray-400 rounded-xl font-bold cursor-not-allowed flex items-center justify-center gap-2">
-        <MessageCircle className="w-5 h-5" />
-        Sin teléfono de contacto
+      <button disabled className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-gray-200 py-3 font-bold text-gray-400">
+        <MessageCircle className="h-5 w-5" />
+        WhatsApp no disponible
       </button>
     );
   }
 
-  // 2. Limpiamos el número (quitamos +, espacios, guiones)
-  // WhatsApp necesita el número limpio. Ej: 5355555555
-  const cleanPhone = phoneNumber.replace(/\D/g, ''); 
-  
-  // 3. Preparamos el mensaje
-  const message = `Hola! 👋 Vi tu anuncio *${productTitle}* en LaChopin y me interesa. ¿Sigue disponible?`;
-  
-  // 4. Creamos el link oficial de WhatsApp
-  const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-
   return (
-    <a 
+    <a
       href={whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="w-full flex items-center justify-center gap-2 py-3 bg-green-600 text-white rounded-xl font-bold hover:bg-green-700 transition-colors shadow-sm hover:shadow-md"
+      className="flex w-full items-center justify-center gap-2 rounded-xl bg-green-600 py-3 font-bold text-white shadow-sm transition-colors hover:bg-green-700 hover:shadow-md"
     >
-      <MessageCircle className="w-6 h-6" />
-      Contactar por WhatsApp
+      <MessageCircle className="h-6 w-6" />
+      Consultar por WhatsApp
     </a>
   );
 }

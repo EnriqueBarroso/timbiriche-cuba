@@ -1,4 +1,4 @@
-import { currentUser } from "@clerk/nextjs/server";
+import { auth, currentUser } from "@clerk/nextjs/server";
 import { getBusinessByOwnerId } from "@/lib/api";
 import { redirect } from "next/navigation";
 
@@ -13,7 +13,7 @@ export default async function MyProductsRedirectPage() {
   const user = await currentUser();
   if (!user) return redirect("/");
 
-  const business = await getBusinessByOwnerId(user.id).catch(() => null);
+  const business = await getBusinessByOwnerId(user.id, (await (await auth()).getToken()) ?? undefined).catch(() => null);
 
   if (!business || !business.phoneNumber) {
     redirect("/perfil?returnTo=/mis-publicaciones");

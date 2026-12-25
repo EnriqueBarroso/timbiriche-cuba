@@ -1,189 +1,209 @@
 "use client";
 
-import { useState } from "react";
-import { z } from "zod";
-import { useCart } from "@/contexts/CartContext"; // 👈 Importamos el carrito
-import { useRouter } from "next/navigation";
-import { MessageCircle } from "lucide-react";
-import { getLaChopinWhatsAppUrl } from "@/lib/contact";
+import { useEffect, useState } from "react";
+import { AlertCircle, LoaderCircle, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { useCart } from "@/contexts/CartContext";
+import { resolveCartVendorsAction } from "@/app/checkout/actions";
+import type { ResolvedCartVendor } from "@/lib/cart-vendor-resolution";
+import type { CartItem } from "@/contexts/CartContext";
+import { getSellerWhatsAppUrl } from "@/lib/contact";
 
-// Validaciones para Cuba
-const checkoutSchema = z.object({
-  recipientName: z
-    .string()
-    .min(2, "El nombre es muy corto")
-    .max(100),
-  phone: z
-    .string()
-    .min(8, "El teléfono debe tener al menos 8 dígitos")
-    .regex(/^[0-9+\-\s]+$/, "Solo números y símbolos +"),
-  address: z
-    .string()
-    .min(10, "La dirección es muy corta (incluye calle, número y municipio)"),
-});
+type CartVendor = ResolvedCartVendor<CartItem>;
 
-type CheckoutFormData = z.infer<typeof checkoutSchema>;
+const unavailableReasonText: Record<string, string> = {
+  business_id_missing: "Este producto antiguo no tiene un vendedor asignado. No se enviará hasta resolver su identidad.",
+  business_not_found: "El negocio ya no está disponible en la plataforma.",
+  business_lookup_failed: "No se pudo consultar el negocio. Comprueba tu conexión e inténtalo de nuevo.",
+  business_id_mismatch: "La API devolvió un negocio distinto al solicitado.",
+  invalid_business_phone: "El teléfono publicado no tiene un formato válido para WhatsApp. No se usará el contacto general de LaChopin.",
+  product_not_found: "Uno o más productos ya no están disponibles en la plataforma.",
+  product_inactive: "Uno o más productos ya no están a la venta. Quítalos del carrito para continuar.",
+  product_sold: "Uno o más productos ya se han vendido. Quítalos del carrito para continuar.",
+  product_lookup_failed: "No se pudo verificar uno o más productos. Inténtalo de nuevo.",
+  product_business_mismatch: "No se pudo confirmar que todos los productos pertenecen a este negocio.",
+};
+
+function formatCurrency(amount: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat("es-ES", { style: "currency", currency }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
+
+function getVendorWhatsAppUrl(vendor: CartVendor): string | null {
+  const business = vendor.business;
+  if (!vendor.available || !business) return null;
+
+  const productById = new Map(vendor.products.map((product) => [product.id, product]));
+  const lines = vendor.items.map((item) => {
+    const product = productById.get(item.id);
+    return `• ${item.quantity} × ${product?.title ?? item.title}`;
+  });
+  const message = [
+    `Hola, quisiera consultar este pedido a ${business.storeName}:`,
+    "",
+    ...lines,
+    "",
+    "Por favor, confírmame disponibilidad y condiciones de entrega. Aún no he compartido datos personales.",
+  ].join("\n");
+
+  return getSellerWhatsAppUrl(business.phoneNumber, message);
+}
 
 export default function CheckoutForm() {
-  // Conectamos con el Carrito Global
-  const { items, cartTotal, clearCart } = useCart();
-  const router = useRouter();
+  const { items, isLoaded } = useCart();
+  const [vendors, setVendors] = useState<CartVendor[]>([]);
+  const [resolvedKey, setResolvedKey] = useState<{ items: CartItem[]; retry: number } | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [openMessage, setOpenMessage] = useState("");
+  const isResolving = items.length > 0 && (resolvedKey?.items !== items || resolvedKey.retry !== retry);
 
-  const [formData, setFormData] = useState<CheckoutFormData>({
-    recipientName: "",
-    phone: "",
-    address: "",
-  });
-
-  const [errors, setErrors] = useState<Partial<Record<keyof CheckoutFormData, string>>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleChange = (field: keyof CheckoutFormData, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: undefined }));
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    // 1. Validar datos
-    const result = checkoutSchema.safeParse(formData);
-
-    if (!result.success) {
-      const fieldErrors: Partial<Record<keyof CheckoutFormData, string>> = {};
-      result.error.issues.forEach((issue) => {
-        const field = issue.path[0] as keyof CheckoutFormData;
-        fieldErrors[field] = issue.message;
+  useEffect(() => {
+    if (!isLoaded || items.length === 0) return;
+    let active = true;
+    void resolveCartVendorsAction(items)
+      .then((result) => {
+        if (active) setVendors(result);
+      })
+      .catch(() => {
+        if (!active) return;
+        const unavailableGroups = new Map<string | null, CartItem[]>();
+        for (const item of items) {
+          const businessId = item.businessId?.trim() || null;
+          const group = unavailableGroups.get(businessId) ?? [];
+          group.push(item);
+          unavailableGroups.set(businessId, group);
+        }
+        setVendors([...unavailableGroups].map(([businessId, group]) => ({
+          businessId,
+          items: group,
+          available: false,
+          reasons: [businessId ? "business_lookup_failed" : "business_id_missing"],
+          products: [],
+          business: null,
+        })));
+      })
+      .finally(() => {
+        if (active) setResolvedKey({ items, retry });
       });
-      setErrors(fieldErrors);
-      setIsSubmitting(false);
+
+    return () => { active = false; };
+  }, [items, isLoaded, retry]);
+
+  const openVendorOrder = (vendor: CartVendor) => {
+    const url = getVendorWhatsAppUrl(vendor);
+    if (!url) {
+      setOpenMessage("Este pedido no está disponible para WhatsApp.");
       return;
     }
 
-    // 2. VERIFICAR QUE HAYA ITEMS
-    if (items.length === 0) {
-      alert("El carrito está vacío");
-      setIsSubmitting(false);
+    const whatsappWindow = window.open(url, "_blank");
+    if (!whatsappWindow) {
+      setOpenMessage("El navegador bloqueó la apertura de WhatsApp. No se ha enviado ningún pedido; permite ventanas emergentes e inténtalo de nuevo.");
       return;
     }
-
-    // 3. LOGICA DE WHATSAPP REAL 🟢
-
-    // Construimos el mensaje (Ticket de compra)
-    let message = `*¡NUEVO PEDIDO DE LACHOPIN!* 🇨🇺\n\n`;
-    
-    message += `👤 *Cliente:* ${formData.recipientName}\n`;
-    message += `📞 *Contacto:* ${formData.phone}\n`;
-    message += `📍 *Dirección:* ${formData.address}\n\n`;
-    
-    message += `🛒 *DETALLE DEL PEDIDO:*\n`;
-    items.forEach((item) => {
-       // Usamos un emoji o marcador para separar
-       message += `▪️ ${item.quantity}x ${item.title} - $${item.price * item.quantity}\n`;
-       // Si quieres incluir el vendedor:
-       // message += `   (Vendedor: ${item.business?.storeName || 'Desconocido'})\n`;
-    });
-
-    message += `\n💰 *TOTAL A PAGAR: $${cartTotal}*`;
-    message += `\n\n_Enviado desde la web de LaChopin_`;
-
-    // 4. Redirigir a WhatsApp
-    const whatsappUrl = getLaChopinWhatsAppUrl(message);
-    
-    // Abrimos en nueva pestaña
-    window.open(whatsappUrl, '_blank');
-
-    // 5. Limpieza final
-    clearCart(); // Vaciamos el carrito visualmente
-    alert("¡Pedido enviado a WhatsApp! Nos pondremos en contacto contigo pronto.");
-    router.push("/"); // Volvemos al inicio
-    
-    setIsSubmitting(false);
+    whatsappWindow.opener = null;
+    setOpenMessage("Se abrió un borrador en WhatsApp. Revisa el mensaje y envíalo allí para completar el pedido.");
   };
+
+  if (!isLoaded || isResolving) {
+    return (
+      <div className="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-6 text-gray-600" role="status">
+        <LoaderCircle className="h-5 w-5 animate-spin" />
+        <span>Comprobando vendedores y productos…</span>
+      </div>
+    );
+  }
+
+  if (items.length === 0) {
+    return <p className="rounded-2xl bg-white p-6 text-gray-600">Tu carrito está vacío.</p>;
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
-      <div className="flex items-center gap-2 mb-4">
-        <div className="bg-green-100 p-2 rounded-full">
-           <MessageCircle className="w-5 h-5 text-green-600" />
-        </div>
-        <h2 className="text-xl font-bold text-gray-900">Finalizar Compra</h2>
-      </div>
-
-      {/* Nombre */}
+    <section className="space-y-5" aria-labelledby="checkout-title">
       <div>
-        <label className="block text-sm font-bold text-gray-700 mb-2">
-          Nombre de quien recibe
-        </label>
-        <input
-          type="text"
-          value={formData.recipientName}
-          onChange={(e) => handleChange("recipientName", e.target.value)}
-          placeholder="Ej: María Pérez"
-          className={`w-full px-4 py-3 rounded-xl bg-gray-50 text-gray-900 border-2 transition-all outline-none ${errors.recipientName ? "border-red-500 bg-red-50" : "border-transparent focus:border-blue-500 focus:bg-white"
-            }`}
-        />
-        {errors.recipientName && (
-          <p className="text-xs text-red-500 mt-1 font-bold">{errors.recipientName}</p>
-        )}
+        <h2 id="checkout-title" className="text-xl font-bold text-gray-900">Pedidos por vendedor</h2>
+        <p className="mt-1 text-sm text-gray-600">Cada pedido se prepara por separado. No compartimos datos personales; puedes acordar los detalles directamente con cada vendedor.</p>
       </div>
 
-      {/* Teléfono */}
-      <div>
-        <label className="block text-sm font-bold text-gray-700 mb-2">
-          Teléfono / WhatsApp
-        </label>
-        <input
-          type="tel"
-          value={formData.phone}
-          onChange={(e) => handleChange("phone", e.target.value)}
-          placeholder="Ej: +53 5 123 4567"
-          className={`w-full px-4 py-3 rounded-xl bg-gray-50 text-gray-900 border-2 transition-all outline-none ${errors.phone ? "border-red-500 bg-red-50" : "border-transparent focus:border-blue-500 focus:bg-white"
-            }`}
-        />
-        {errors.phone && (
-          <p className="text-xs text-red-500 mt-1 font-bold">{errors.phone}</p>
-        )}
-      </div>
+      {openMessage && (
+        <p className="rounded-xl bg-blue-50 p-3 text-sm text-blue-900" role="status">{openMessage}</p>
+      )}
 
-      {/* Dirección */}
-      <div>
-        <label className="block text-sm font-bold text-gray-700 mb-2">
-          Dirección exacta
-        </label>
-        <textarea
-          value={formData.address}
-          onChange={(e) => handleChange("address", e.target.value)}
-          placeholder="Ej: Calle 23 #456, Apto 2, Vedado, La Habana"
-          rows={3}
-          className={`w-full px-4 py-3 rounded-xl bg-gray-50 text-gray-900 border-2 transition-all outline-none resize-none ${errors.address ? "border-red-500 bg-red-50" : "border-transparent focus:border-blue-500 focus:bg-white"
-            }`}
-        />
-        {errors.address && (
-          <p className="text-xs text-red-500 mt-1 font-bold">{errors.address}</p>
-        )}
-      </div>
+      {vendors.map((vendor, index) => {
+        const isUnassigned = !vendor.businessId;
+        const productById = new Map(vendor.products.map((product) => [product.id, product]));
+        const hasCurrentPrices = vendor.products.length === vendor.items.length;
+        const totalsByCurrency = new Map<string, number>();
+        if (hasCurrentPrices) {
+          for (const item of vendor.items) {
+            const product = productById.get(item.id)!;
+            totalsByCurrency.set(product.currency, (totalsByCurrency.get(product.currency) ?? 0) + product.price * item.quantity);
+          }
+        }
 
-      {/* Botón Submit */}
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="w-full bg-[#25D366] hover:bg-[#128C7E] text-white font-bold py-4 px-6 rounded-xl text-lg transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-green-600/20 flex items-center justify-center gap-2"
-      >
-        {isSubmitting ? "Procesando..." : (
-            <>
-                <span>Enviar Pedido por WhatsApp</span>
-                <MessageCircle className="w-6 h-6" />
-            </>
-        )}
+        return (
+          <article key={vendor.businessId ?? `unassigned-${index}`} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900">
+                  {vendor.business?.storeName ?? (isUnassigned ? "Productos pendientes de asignación" : "Vendedor no disponible")}
+                </h3>
+                <p className={`mt-1 text-sm font-medium ${vendor.available ? "text-green-700" : "text-amber-800"}`}>
+                  {vendor.available ? "Datos comprobados · cuenta de WhatsApp no verificada" : "Pedido no disponible"}
+                </p>
+              </div>
+              {!vendor.available && <ShieldAlert className="h-5 w-5 text-amber-600" aria-hidden="true" />}
+            </div>
+
+            <ul className="mt-4 divide-y divide-gray-100">
+              {vendor.items.map((item) => {
+                const product = productById.get(item.id);
+                return (
+                  <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                    <span className="min-w-0 text-gray-800">{product?.title ?? item.title} <span className="text-gray-500">× {item.quantity}</span></span>
+                    <span className="shrink-0 font-medium text-gray-900">
+                      {product ? formatCurrency(product.price * item.quantity, product.currency) : "Precio pendiente de verificación"}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div className="flex justify-between border-t border-gray-100 pt-3 text-sm font-bold text-gray-900">
+              <span>Subtotal verificado</span>
+              <span>{totalsByCurrency.size ? [...totalsByCurrency].map(([currency, total]) => formatCurrency(total, currency)).join(" · ") : "No disponible"}</span>
+            </div>
+
+            {!vendor.available && (
+              <div className="mt-4 space-y-2" role="alert">
+                {vendor.reasons.map((reason) => (
+                  <p key={reason} className="flex gap-2 text-sm text-amber-900">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                    {unavailableReasonText[reason] ?? "No se pudo validar este pedido."}
+                  </p>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => openVendorOrder(vendor)}
+              disabled={!vendor.available}
+              className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 py-3 font-semibold text-white transition-colors hover:bg-[#20bd5a] disabled:cursor-not-allowed disabled:bg-gray-300"
+            >
+              <MessageCircle className="h-5 w-5" />
+              Pedir a este vendedor por WhatsApp
+            </button>
+          </article>
+        );
+      })}
+
+      <button type="button" onClick={() => { setRetry((value) => value + 1); setOpenMessage(""); }} className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-900">
+        <RefreshCw className="h-4 w-4" /> Volver a comprobar disponibilidad
       </button>
-
-      <p className="text-xs text-center text-gray-400 mt-4">
-        Al hacer clic, se abrirá WhatsApp con el resumen de tu pedido para coordinar el pago y la entrega.
-      </p>
-    </form>
+      <p className="text-xs leading-relaxed text-gray-500">Los subtotales usan precios actuales de la API. Confirma disponibilidad, entrega y cualquier dato necesario directamente con cada vendedor.</p>
+    </section>
   );
-};
+}
