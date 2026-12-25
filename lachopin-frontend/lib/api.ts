@@ -157,6 +157,7 @@ export interface UpdateProductPayload {
 
 export interface UpdateBusinessPayload {
   storeName?: string;
+  description?: string;
   email?: string;
   phoneNumber?: string;
   isWholesale?: boolean;

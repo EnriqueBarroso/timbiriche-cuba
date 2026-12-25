@@ -36,6 +36,7 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
 
     const data = {
       storeName: formData.get("storeName") as string,
+      description: formData.get("description") as string,
       avatar: formData.get("avatar") as string,
       coverImage: formData.get("coverImage") as string,
       phoneNumber: formData.get("phoneNumber") as string,
@@ -78,6 +79,11 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
               <div>
                 <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">Nombre del Local</label>
                 <input name="storeName" defaultValue={business.storeName} className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl font-bold focus:ring-2 focus:ring-red-500 outline-none" />
+              </div>
+
+              <div>
+                <label htmlFor="description" className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">Descripción</label>
+                <textarea id="description" name="description" rows={4} maxLength={1000} defaultValue={business.description || ""} placeholder="Qué ofreces, qué te diferencia, si haces entregas..." className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm font-medium focus:ring-2 focus:ring-red-500 outline-none" />
               </div>
 
               <ImageOrUrlField
