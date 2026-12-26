@@ -5,6 +5,8 @@ export interface CartItem {
   id: string;
   title: string;
   price: number;
+  /** Falta en carritos guardados antes de añadir este campo. */
+  currency?: string;
   quantity: number;
 }
 

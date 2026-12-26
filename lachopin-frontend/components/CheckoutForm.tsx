@@ -7,6 +7,8 @@ import { resolveCartVendorsAction } from "@/app/checkout/actions";
 import type { ResolvedCartVendor } from "@/lib/cart-vendor-resolution";
 import type { CartItem } from "@/contexts/CartContext";
 import { getSellerWhatsAppUrl } from "@/lib/contact";
+import { buildOrderMessage, getTotalsByCurrency, type OrderMessageLine } from "@/lib/order-message";
+import { formatPrice } from "@/lib/utils";
 
 type CartVendor = ResolvedCartVendor<CartItem>;
 
@@ -25,32 +27,25 @@ const unavailableReasonText: Record<string, string> = {
   product_business_mismatch: "No se pudo confirmar que todos los productos pertenecen a este negocio.",
 };
 
-function formatCurrency(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("es-ES", { style: "currency", currency }).format(amount);
-  } catch {
-    return `${amount.toFixed(2)} ${currency}`;
+// Líneas con el precio y la moneda actuales de la API, nunca los guardados en
+// el navegador. La pantalla y el mensaje de WhatsApp salen de aquí, así que
+// siempre muestran lo mismo. null si falta por comprobar algún producto.
+function getVerifiedLines(vendor: CartVendor): OrderMessageLine[] | null {
+  const productById = new Map(vendor.products.map((product) => [product.id, product]));
+  const lines: OrderMessageLine[] = [];
+  for (const item of vendor.items) {
+    const product = productById.get(item.id);
+    if (!product) return null;
+    lines.push({ title: product.title, quantity: item.quantity, price: product.price, currency: product.currency });
   }
+  return lines;
 }
 
 function getVendorWhatsAppUrl(vendor: CartVendor): string | null {
-  const business = vendor.business;
-  if (!vendor.available || !business) return null;
+  const lines = getVerifiedLines(vendor);
+  if (!vendor.available || !vendor.business || !lines) return null;
 
-  const productById = new Map(vendor.products.map((product) => [product.id, product]));
-  const lines = vendor.items.map((item) => {
-    const product = productById.get(item.id);
-    return `• ${item.quantity} × ${product?.title ?? item.title}`;
-  });
-  const message = [
-    `Hola, quisiera consultar este pedido a ${business.storeName}:`,
-    "",
-    ...lines,
-    "",
-    "Por favor, confírmame disponibilidad y condiciones de entrega. Aún no he compartido datos personales.",
-  ].join("\n");
-
-  return getSellerWhatsAppUrl(business.phoneNumber, message);
+  return getSellerWhatsAppUrl(vendor.business.phoneNumber, buildOrderMessage(vendor.business.storeName, lines));
 }
 
 export default function CheckoutForm() {
@@ -136,14 +131,7 @@ export default function CheckoutForm() {
       {vendors.map((vendor, index) => {
         const isUnassigned = !vendor.businessId;
         const productById = new Map(vendor.products.map((product) => [product.id, product]));
-        const hasCurrentPrices = vendor.products.length === vendor.items.length;
-        const totalsByCurrency = new Map<string, number>();
-        if (hasCurrentPrices) {
-          for (const item of vendor.items) {
-            const product = productById.get(item.id)!;
-            totalsByCurrency.set(product.currency, (totalsByCurrency.get(product.currency) ?? 0) + product.price * item.quantity);
-          }
-        }
+        const totals = getTotalsByCurrency(getVerifiedLines(vendor) ?? []);
 
         return (
           <article key={vendor.businessId ?? `unassigned-${index}`} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
@@ -166,7 +154,7 @@ export default function CheckoutForm() {
                   <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span className="min-w-0 text-gray-800">{product?.title ?? item.title} <span className="text-gray-500">× {item.quantity}</span></span>
                     <span className="shrink-0 font-medium text-gray-900">
-                      {product ? formatCurrency(product.price * item.quantity, product.currency) : "Precio pendiente de verificación"}
+                      {product ? formatPrice(product.price * item.quantity, product.currency) : "Precio pendiente de verificación"}
                     </span>
                   </li>
                 );
@@ -175,7 +163,7 @@ export default function CheckoutForm() {
 
             <div className="flex justify-between border-t border-gray-100 pt-3 text-sm font-bold text-gray-900">
               <span>Subtotal verificado</span>
-              <span>{totalsByCurrency.size ? [...totalsByCurrency].map(([currency, total]) => formatCurrency(total, currency)).join(" · ") : "No disponible"}</span>
+              <span>{totals.length ? totals.map(([currency, total]) => formatPrice(total, currency)).join(" · ") : "No disponible"}</span>
             </div>
 
             {!vendor.available && (

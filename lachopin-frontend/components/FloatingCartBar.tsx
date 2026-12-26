@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { getSellerWhatsAppUrl } from "@/lib/contact";
+import { buildOrderMessage } from "@/lib/order-message";
 
 // Recibimos los datos del restaurante como props desde la página principal
 interface FloatingCartBarProps {
@@ -26,13 +27,10 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
     if (totalItems === 0) return null;
 
     const handleWhatsAppCheckout = () => {
-        const message = [
-            `Hola, quisiera consultar este pedido a ${businessName}:`,
-            "",
-            ...items.map((item) => `• ${item.quantity} × ${item.title}`),
-            "",
-            "Por favor, confirma disponibilidad y condiciones de entrega.",
-        ].join("\n");
+        const message = buildOrderMessage(
+            businessName,
+            items.map((item) => ({ ...item, currency: item.currency ?? "USD" })),
+        );
         if (!sellerMatchesCart) {
             setMessageStatus("El carrito pertenece a otro restaurante. Abre el menú de ese negocio para preparar su consulta.");
             return;

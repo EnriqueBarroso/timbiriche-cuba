@@ -130,6 +130,7 @@ export default function MenuInteractive({ business, groupedProducts, categories 
                       title: product.title,
                       description: product.description,
                       price: product.price,
+                      currency: product.currency,
                       businessId: business.id,
                       image: product.images[0]?.url 
                     }}
