@@ -7,6 +7,7 @@ import { getBusinessByOwnerId } from "@/lib/api";
 interface OwnBusiness {
   id: string;
   slug: string | null;
+  isRestaurant: boolean;
 }
 
 const OwnBusinessContext = createContext<OwnBusiness | null>(null);
@@ -26,7 +27,9 @@ export function OwnBusinessProvider({ children }: { children: React.ReactNode })
       if (cancelled) return;
       setResolved({
         userId: id,
-        business: business ? { id: business.id, slug: business.slug ?? null } : null,
+        business: business
+          ? { id: business.id, slug: business.slug ?? null, isRestaurant: business.isRestaurant }
+          : null,
       });
     }
 

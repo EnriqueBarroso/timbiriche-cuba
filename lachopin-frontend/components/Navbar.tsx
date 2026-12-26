@@ -3,7 +3,7 @@
 import { useState, Suspense, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { Search, Heart, ShoppingBag, ShoppingCart, Plus, User, Settings, X, Building2, Menu } from "lucide-react";
+import { Search, Heart, ShoppingBag, ShoppingCart, Plus, User, Settings, X, Store, Menu } from "lucide-react";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useCart } from "@/contexts/CartContext";
@@ -157,7 +157,7 @@ function NavbarContent() {
   const { favorites } = useFavorites();
   const { cartCount } = useCart();
 
-  // "Mis Productos" y "Ver mi Restaurante" necesitan el slug del negocio
+  // "Mis Productos" y "Ver mi tienda" necesitan el slug del negocio
   // del usuario autenticado para llevarlo directo a su propia página
   // (mismo mecanismo de resolución que se usaba antes por separado).
   const businessSlug = useOwnBusiness()?.slug ?? null;
@@ -350,8 +350,8 @@ function NavbarContent() {
                   onClick={() => router.push("/vendedor/dashboard")}
                 />
                 <UserButton.Action
-                  label="Ver mi Restaurante"
-                  labelIcon={<Building2 className="w-4 h-4" />}
+                  label="Ver mi tienda"
+                  labelIcon={<Store className="w-4 h-4" />}
                   onClick={goToMyStorefront}
                 />
               </UserButton.MenuItems>

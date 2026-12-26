@@ -5,11 +5,20 @@ import { usePathname } from "next/navigation";
 import { Home, Heart, ShoppingCart, Plus, Store, User } from "lucide-react";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useCart } from "@/contexts/CartContext";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 
 export default function BottomNav() {
   const pathname = usePathname();
   const { favorites } = useFavorites();
   const { cartCount } = useCart();
+  const ownBusiness = useOwnBusiness();
+
+  // Quien ya tiene negocio va directo a publicar; el resto, a la página comercial.
+  const addAction = !ownBusiness?.slug
+    ? { href: "/vender", label: "Vender en LaChopin" }
+    : ownBusiness.isRestaurant
+      ? { href: `/vender/nuevo-plato?negocio=${ownBusiness.slug}`, label: "Añadir plato" }
+      : { href: `/vendedor/${ownBusiness.slug}/productos/nuevo`, label: "Añadir producto" };
 
   const isActive = (path: string) => path === "/carrito"
     ? pathname === "/carrito" || pathname === "/checkout"
@@ -82,8 +91,8 @@ export default function BottomNav() {
         {/* 3. VENDER (Botón Flotante Central) */}
         <div className="flex items-center justify-center relative">
             <Link
-              href="/vender"
-              aria-label="Publicar nuevo anuncio"
+              href={addAction.href}
+              aria-label={addAction.label}
               className="absolute -top-6 flex items-center justify-center w-14 h-14 bg-blue-600 rounded-full shadow-lg shadow-blue-600/30 text-white hover:bg-blue-700 active:scale-95 transition-all border-4 border-gray-50"
             >
               <Plus className="w-8 h-8" />
