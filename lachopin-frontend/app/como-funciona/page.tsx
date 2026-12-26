@@ -19,7 +19,7 @@ const CREAM = "#FBF3EA";
 const WHATSAPP_URL = getLaChopinWhatsAppUrl("Hola, quiero información sobre los servicios digitales de LaChopin.");
 
 export const metadata: Metadata = {
-  title: "Cómo funciona LaChopin",
+  title: { absolute: "Cómo funciona LaChopin" },
   description:
     "Descubre negocios cubanos y conoce cómo crear o gestionar tu tienda digital con LaChopin.",
 };
