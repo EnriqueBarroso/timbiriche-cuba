@@ -2,6 +2,8 @@
 
 import { Minus, Plus, Utensils } from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
+import Link from "next/link";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 
 interface MenuItemProps {
   product: {
@@ -16,6 +18,8 @@ interface MenuItemProps {
 
 export default function MenuItemCard({ product }: MenuItemProps) {
   const { items, addItem, updateQuantity } = useCartStore();
+  const ownBusiness = useOwnBusiness();
+  const isOwn = ownBusiness?.id === product.businessId;
   
   const cartItem = items.find((item) => item.id === product.id);
   const quantity = cartItem?.quantity || 0;
@@ -68,7 +72,14 @@ export default function MenuItemCard({ product }: MenuItemProps) {
             ${product.price.toFixed(2)}
           </span>
 
-          {quantity === 0 ? (
+          {isOwn ? (
+            <Link
+              href={`/vendedor/${ownBusiness?.slug}/productos/${product.id}/editar`}
+              className="text-xs font-bold text-gray-800 bg-gray-50 border border-gray-200 rounded-full px-5 py-1.5 hover:bg-gray-100 transition-all active:scale-95 shadow-sm"
+            >
+              Editar
+            </Link>
+          ) : quantity === 0 ? (
             <button
               onClick={handleAdd}
               className="text-xs font-bold text-[#D32F2F] bg-red-50 border border-red-100 rounded-full px-5 py-1.5 hover:bg-[#D32F2F] hover:text-white transition-all active:scale-95 shadow-sm"

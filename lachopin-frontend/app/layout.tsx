@@ -19,6 +19,7 @@ import { GoogleAnalytics } from '@next/third-parties/google';
 // Providers (Contextos)
 import { CartProvider } from "@/contexts/CartContext";
 import { FavoritesProvider } from "@/contexts/FavoritesContext";
+import { OwnBusinessProvider } from "@/contexts/OwnBusinessContext";
 
 // Configuración de la URL base para SEO
 // Prioriza tu dominio real en producción
@@ -111,6 +112,7 @@ export default function RootLayout({
           <SyncUser />
 
           {/* Estado Global (Carrito y Favoritos) */}
+          <OwnBusinessProvider>
           <CartProvider>
             <FavoritesProvider>
 
@@ -137,6 +139,7 @@ export default function RootLayout({
 
             </FavoritesProvider>
           </CartProvider>
+          </OwnBusinessProvider>
 
           {/* Utilidades Globales */}
           <Toaster position="bottom-center" richColors closeButton />

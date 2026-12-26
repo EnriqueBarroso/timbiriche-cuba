@@ -6,6 +6,8 @@ import { ChevronLeft, Info } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
 import DemoBadge from "@/components/DemoBadge";
 import FloatingCartBar from "@/components/FloatingCartBar";
+import OwnerPanel from "@/components/OwnerPanel";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { isDemoBusiness } from "@/lib/demo";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 
@@ -18,6 +20,7 @@ interface MenuInteractiveProps {
 export default function MenuInteractive({ business, groupedProducts, categories }: MenuInteractiveProps) {
   // 👇 INICIALIZAMOS EL ROUTER AQUÍ
   const router = useRouter(); 
+  const isOwner = useOwnBusiness()?.id === business.id;
 
   // Estado para controlar qué pestaña está activa (por defecto la primera)
   const [activeCategory, setActiveCategory] = useState(categories[0] || "");
@@ -82,6 +85,8 @@ export default function MenuInteractive({ business, groupedProducts, categories 
           </div>
         </header>
 
+        {isOwner && <div className="px-4 mt-4"><OwnerPanel business={business} /></div>}
+
         {/* 👆 PESTAÑAS STICKY (Navegación limpia) */}
         {categories.length > 0 && (
           <div className="sticky top-0 z-40 bg-gray-50/90 backdrop-blur-xl pt-5 pb-3 shadow-sm border-b border-gray-200/50">
@@ -145,11 +150,11 @@ export default function MenuInteractive({ business, groupedProducts, categories 
         </section>
 
         {/* Carrito Flotante */}
-        <FloatingCartBar 
+        {!isOwner && <FloatingCartBar 
           businessId={business.id}
           businessName={business.storeName || "Restaurante"} 
           businessPhoneNumber={phoneNumber} 
-        />
+        />}
       </div>
     </main>
   );

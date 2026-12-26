@@ -16,6 +16,7 @@ const unavailableReasonText: Record<string, string> = {
   business_lookup_failed: "No se pudo consultar el negocio. Comprueba tu conexión e inténtalo de nuevo.",
   business_id_mismatch: "La API devolvió un negocio distinto al solicitado.",
   invalid_business_phone: "El teléfono publicado no tiene un formato válido para WhatsApp. No se usará el contacto general de LaChopin.",
+  own_business: "Es tu propia tienda: no puedes hacerte pedidos a ti mismo.",
   demo_business: "Es una tienda de ejemplo: enseña cómo funciona LaChopin y no acepta pedidos.",
   product_not_found: "Uno o más productos ya no están disponibles en la plataforma.",
   product_inactive: "Uno o más productos ya no están a la venta. Quítalos del carrito para continuar.",

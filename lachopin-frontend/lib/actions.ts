@@ -30,6 +30,8 @@ import {
   deleteProduct as apiDeleteProduct,
   createProduct as apiCreateProduct,
   createBusiness as apiCreateBusiness,
+  deleteBusiness as apiDeleteBusiness,
+  ApiError,
   updateBusiness,
   toggleFollow as apiToggleFollow,
   checkIfFollowing as apiCheckIfFollowing,
@@ -354,6 +356,22 @@ export async function createBusinessAdmin(data: {
   revalidatePath("/admin/businesses");
   revalidatePath("/admin/products");
   return { success: true, message: "Vendedor creado correctamente." };
+}
+
+export async function deleteBusinessAdmin(businessId: string): Promise<{ error?: string }> {
+  await requireAdmin();
+
+  try {
+    const token = await getToken();
+    await apiDeleteBusiness(businessId, token ?? undefined);
+  } catch (error) {
+    if (error instanceof ApiError && [404, 409].includes(error.status)) return { error: error.message };
+    console.error("Error al eliminar la tienda:", error);
+    return { error: "No se pudo eliminar la tienda. Inténtalo de nuevo." };
+  }
+
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function toggleBusinessFeaturedStatus(businessId: string) {
