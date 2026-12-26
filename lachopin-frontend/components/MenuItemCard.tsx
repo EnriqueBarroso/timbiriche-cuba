@@ -11,6 +11,7 @@ interface MenuItemProps {
     title: string;
     description: string;
     price: number;
+    currency: string;
     businessId: string;
     image?: string; 
   };
@@ -27,7 +28,7 @@ export default function MenuItemCard({ product }: MenuItemProps) {
   const hasValidImage = typeof product.image === "string" && (product.image.startsWith("http") || product.image.startsWith("/"));
 
   const handleAdd = () => {
-    addItem({ id: product.id, title: product.title, price: product.price }, product.businessId);
+    addItem({ id: product.id, title: product.title, price: product.price, currency: product.currency }, product.businessId);
   };
 
   const handleDecrease = () => {
