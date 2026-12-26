@@ -1,25 +1,55 @@
 "use client";
 
-import { useState } from "react";
-import { Save, Utensils, DollarSign, Tag, AlignLeft, ArrowLeft, Loader2, ImagePlus, X, Link as LinkIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Save, Utensils, DollarSign, Tag, ArrowLeft, Loader2 } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
+import { toast } from "sonner";
+import MultiImageUpload from "@/app/vendedor/[slug]/productos/MultiImageUpload";
 import { createFoodProduct } from "./actions";
 
 export default function NuevoPlatoForm({ slug }: { slug: string }) {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [uploadMode, setUploadMode] = useState<"file" | "url">("file");
+  const [images, setImages] = useState<string[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  // Bloquea dobles envíos sin depender del re-render de `loading`.
+  const isSubmittingRef = useRef(false);
 
   const foodCategories = ["Entrantes", "Platos Fuertes", "Pizzas", "Pastas", "Postres", "Bebidas", "Cafés"];
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
+  // onSubmit y no `action`: React vacía los campos al terminar una `action`,
+  // y tras un error el usuario tendría que escribirlo todo otra vez.
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (isSubmittingRef.current || isUploading) return;
+    const fields = new FormData(e.currentTarget);
+
+    isSubmittingRef.current = true;
+    setLoading(true);
+    let errorMessage: string | undefined;
+    try {
+      const result = await createFoodProduct(slug, {
+        title: String(fields.get("name") ?? ""),
+        price: String(fields.get("price") ?? ""),
+        category: String(fields.get("category") ?? ""),
+        images,
+      });
+      errorMessage = result.error;
+    } catch (error) {
+      console.error("Error al enviar el plato:", error);
+      errorMessage = "No se pudo conectar. Revisa tu conexión e inténtalo de nuevo.";
     }
+
+    if (errorMessage) {
+      toast.error(errorMessage);
+      isSubmittingRef.current = false;
+      setLoading(false);
+      return;
+    }
+
+    toast.success("¡Plato añadido al menú!");
+    router.push(`/vendedor/${slug}/productos`);
   };
 
   return (
@@ -35,49 +65,10 @@ export default function NuevoPlatoForm({ slug }: { slug: string }) {
           <div className="w-10" />
         </div>
 
-        <form 
-          action={async (formData) => {
-            setLoading(true);
-            try {
-              await createFoodProduct(slug, formData);
-            } catch (err) {
-              alert("Error al subir el plato");
-              setLoading(false);
-            }
-          }} 
-          className="space-y-4"
-        >
-          {/* SECTOR DE IMAGEN (LA NOVEDAD 📸) */}
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div className="bg-white p-6 rounded-[2.5rem] shadow-sm border border-gray-100">
-            <div className="flex justify-between items-center mb-4">
-              <label className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2">Foto del Plato</label>
-              <div className="flex bg-gray-100 p-1 rounded-xl">
-                <button type="button" onClick={() => setUploadMode("file")} className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all ${uploadMode === "file" ? "bg-white shadow-sm text-red-600" : "text-gray-400"}`}>ARCHIVO</button>
-                <button type="button" onClick={() => setUploadMode("url")} className={`px-3 py-1 text-[10px] font-bold rounded-lg transition-all ${uploadMode === "url" ? "bg-white shadow-sm text-red-600" : "text-gray-400"}`}>URL</button>
-              </div>
-            </div>
-
-            {uploadMode === "file" ? (
-              <div className="relative group">
-                {imagePreview ? (
-                  <div className="relative h-48 w-full rounded-2xl overflow-hidden border-2 border-dashed border-red-100">
-                    <Image src={imagePreview} alt="Preview" fill className="object-cover" />
-                    <button onClick={() => setImagePreview(null)} className="absolute top-2 right-2 bg-black/50 p-1 rounded-full text-white hover:bg-black"><X size={16} /></button>
-                  </div>
-                ) : (
-                  <label className="flex flex-col items-center justify-center h-48 w-full border-2 border-dashed border-gray-200 rounded-2xl cursor-pointer hover:bg-red-50/30 hover:border-red-200 transition-all">
-                    <ImagePlus size={32} className="text-gray-300 mb-2" />
-                    <span className="text-xs font-bold text-gray-400">Subir foto desde el móvil</span>
-                    <input type="file" name="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                  </label>
-                )}
-              </div>
-            ) : (
-              <div className="relative">
-                <LinkIcon className="absolute left-4 top-3.5 text-gray-300" size={18} />
-                <input name="imageUrl" placeholder="https://ejemplo.com/foto.jpg" className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl text-sm outline-none" />
-              </div>
-            )}
+            <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-2 mb-4">Foto del Plato (opcional)</p>
+            <MultiImageUpload images={images} onChange={setImages} onUploadingChange={setIsUploading} />
           </div>
 
           {/* DATOS BÁSICOS (Nombre, Precio, Categoría) */}
@@ -92,8 +83,9 @@ export default function NuevoPlatoForm({ slug }: { slug: string }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="bg-white p-5 rounded-[2.5rem] shadow-sm border border-gray-100">
               <label className="block text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2 ml-2">Precio</label>
+              {/* step="any": los centavos los explica createFoodProduct, no el navegador */}
               <div className="relative"><DollarSign className="absolute left-4 top-3 text-green-500" size={18} />
-                <input name="price" type="number" required className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl font-bold outline-none" />
+                <input name="price" type="number" step="any" inputMode="numeric" required className="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-2xl font-bold outline-none" />
               </div>
             </div>
 
@@ -108,9 +100,9 @@ export default function NuevoPlatoForm({ slug }: { slug: string }) {
             </div>
           </div>
 
-          <button disabled={loading} className="w-full bg-[#D32F2F] text-white p-5 rounded-[2.5rem] font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-70">
-            {loading ? <Loader2 className="animate-spin" /> : <Save size={24} />}
-            {loading ? "SUBIENDO..." : "AÑADIR AL MENÚ"}
+          <button type="submit" disabled={loading || isUploading} className="w-full bg-[#D32F2F] text-white p-5 rounded-[2.5rem] font-black text-lg shadow-xl hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-3 disabled:opacity-70">
+            {loading || isUploading ? <Loader2 className="animate-spin" /> : <Save size={24} />}
+            {isUploading ? "SUBIENDO FOTO..." : loading ? "GUARDANDO..." : "AÑADIR AL MENÚ"}
           </button>
         </form>
       </div>

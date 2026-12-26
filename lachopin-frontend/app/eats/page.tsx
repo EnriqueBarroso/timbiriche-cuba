@@ -1,4 +1,5 @@
 import DemoBadge from "@/components/DemoBadge";
+import DemoNotice from "@/components/DemoNotice";
 import { isDemoBusiness } from "@/lib/demo";
 import { getBusinesses } from "@/lib/api";
 import Link from "next/link";
@@ -32,6 +33,9 @@ export default async function EatsHubPage() {
 
             {/* Grid de Restaurantes */}
             <div className="max-w-6xl mx-auto px-4 -mt-8">
+                {restaurants.some(isDemoBusiness) && (
+                    <DemoNotice allDemo={restaurants.every(isDemoBusiness)} className="relative mb-6 shadow-sm" />
+                )}
                 {restaurants.length > 0 ? (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {restaurants.map((restaurant) => {

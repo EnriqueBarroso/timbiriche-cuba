@@ -5,6 +5,8 @@ export interface CartItem {
   id: string;
   title: string;
   price: number;
+  /** Falta en carritos guardados antes de añadir este campo. */
+  currency?: string;
   quantity: number;
 }
 
@@ -17,8 +19,8 @@ interface CartState {
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
-  getTotalItems: () => number;
-  getTotalPrice: () => number;
+  /** Pone al día el carrito con el menú actual y devuelve los platos que ya no están. */
+  syncWithMenu: (businessId: string, menu: Omit<CartItem, 'quantity'>[]) => string[];
 }
 
 export const useCartStore = create<CartState>()(
@@ -67,9 +69,20 @@ export const useCartStore = create<CartState>()(
 
       clearCart: () => set({ items: [], businessId: null }),
 
-      getTotalItems: () => get().items.reduce((total, item) => total + item.quantity, 0),
-      
-      getTotalPrice: () => get().items.reduce((total, item) => total + (item.price * item.quantity), 0),
+      syncWithMenu: (menuBusinessId, menu) => {
+        const { items, businessId } = get();
+        if (businessId !== menuBusinessId) return [];
+
+        const available = new Map(menu.map((product) => [product.id, product]));
+        const updated = items.flatMap((item) => {
+          const product = available.get(item.id);
+          return product
+            ? [{ ...item, title: product.title, price: product.price, currency: product.currency }]
+            : [];
+        });
+        set({ items: updated, businessId: updated.length > 0 ? businessId : null });
+        return items.filter((item) => !available.has(item.id)).map((item) => item.title);
+      },
     }),
     {
       name: 'lachopin-eats-cart', // Nombre en el localStorage

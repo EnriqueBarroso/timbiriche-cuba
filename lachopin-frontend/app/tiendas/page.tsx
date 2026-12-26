@@ -1,4 +1,5 @@
 import DemoBadge from "@/components/DemoBadge";
+import DemoNotice from "@/components/DemoNotice";
 import { isDemoBusiness } from "@/lib/demo";
 import { getBusinesses } from "@/lib/api";
 import Link from "next/link";
@@ -128,6 +129,8 @@ export default async function TiendasPage({ searchParams }: Props) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 space-y-12">
+
+        {allBusinesses.some(isDemoBusiness) && <DemoNotice allDemo={allBusinesses.every(isDemoBusiness)} />}
 
         {/* TIENDAS */}
         <section>

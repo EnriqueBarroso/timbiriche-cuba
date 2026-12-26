@@ -1,6 +1,8 @@
 import { getProducts } from "@/lib/actions";
 import { ProductCard } from "@/components/ProductCard";
+import DemoNotice from "@/components/DemoNotice";
 import Pagination from "@/components/Pagination";
+import { isDemoBusiness } from "@/lib/demo";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { 
@@ -39,6 +41,9 @@ export default async function MayoristasPage({ searchParams }: Props) {
     ...(searchTerm && { query: searchTerm }),
   };
 
+  const demoCount = products.filter((product) => isDemoBusiness(product.business)).length;
+  const allDemo = demoCount > 0 && demoCount === products.length;
+
   return (
     <div className="min-h-screen pb-24 bg-slate-50">
       
@@ -73,13 +78,15 @@ export default async function MayoristasPage({ searchParams }: Props) {
 
       <div className="max-w-7xl mx-auto px-4">
         
+        {demoCount > 0 && <DemoNotice allDemo={allDemo} className="mb-8" />}
+
         {/* RESULTADOS */}
         <div className="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <h2 className="text-xl md:text-2xl font-black text-slate-800 flex items-center gap-2">
             Catálogo Mayorista
           </h2>
           <span className="text-xs font-bold text-amber-700 bg-amber-100 px-4 py-1.5 rounded-full border border-amber-200 shadow-sm">
-            {total} lotes disponibles
+            {allDemo ? `${total} productos de ejemplo` : `${total} lotes disponibles`}
           </span>
         </div>
 

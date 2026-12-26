@@ -34,6 +34,9 @@ interface Props {
 export default function EditProductForm({ slug, product }: Props) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  // Al crear un plato, la foto es opcional y no se pide descripción.
+  const isDish = product.type === "EATS";
   const [formData, setFormData] = useState({
     title: product.title || "",
     price: product.price != null ? product.price.toString() : "",
@@ -48,7 +51,7 @@ export default function EditProductForm({ slug, product }: Props) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (formData.images.length === 0) {
+    if (!isDish && formData.images.length === 0) {
       return toast.error("El producto debe tener al menos una foto");
     }
 
@@ -86,10 +89,11 @@ export default function EditProductForm({ slug, product }: Props) {
 
         <form onSubmit={handleSubmit} className="px-5 space-y-5">
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">Fotos *</label>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Fotos{isDish ? "" : " *"}</label>
             <MultiImageUpload
               images={formData.images}
-              onChange={(images) => setFormData({ ...formData, images })}
+              onChange={(images) => setFormData((prev) => ({ ...prev, images }))}
+              onUploadingChange={setIsUploading}
             />
           </div>
 
@@ -146,7 +150,7 @@ export default function EditProductForm({ slug, product }: Props) {
           <div>
             <label className="block text-sm font-bold text-gray-700 mb-1.5">Descripción</label>
             <textarea
-              required
+              required={!isDish}
               rows={4}
               className={inputStyles}
               value={formData.description}
@@ -155,7 +159,7 @@ export default function EditProductForm({ slug, product }: Props) {
           </div>
 
           <button
-            disabled={isLoading}
+            disabled={isLoading || isUploading}
             type="submit"
             className="w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-2xl font-black text-base shadow-lg active:scale-[0.98] transition-all hover:brightness-105 disabled:opacity-60"
             style={{ backgroundColor: TERRACOTTA }}

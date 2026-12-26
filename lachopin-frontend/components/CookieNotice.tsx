@@ -3,9 +3,12 @@
 import { useState, useEffect } from "react";
 import { Cookie, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 export default function CookieNotice() {
   const [visible, setVisible] = useState(false);
+  // En los menús de restaurante deja libre la barra «Ver pedido».
+  const isMenu = usePathname()?.endsWith("/menu");
 
   useEffect(() => {
     const consent = localStorage.getItem("cookie-consent");
@@ -28,7 +31,7 @@ export default function CookieNotice() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-20 md:bottom-4 left-4 right-4 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500">
+    <div className={`fixed ${isMenu ? "bottom-40 md:bottom-24" : "bottom-20 md:bottom-4"} left-4 right-4 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500`}>
       <div className="max-w-lg mx-auto bg-white rounded-2xl shadow-xl border border-gray-200 p-4 md:p-5">
         <div className="flex items-start gap-3">
           <div className="shrink-0 bg-yellow-100 p-2 rounded-full">

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useRouter } from "next/navigation"; // 👈 Importamos el router
 import { ChevronLeft, Info } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
@@ -8,6 +9,7 @@ import DemoBadge from "@/components/DemoBadge";
 import FloatingCartBar from "@/components/FloatingCartBar";
 import OwnerPanel from "@/components/OwnerPanel";
 import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
+import { useCartStore } from "@/lib/store/useCartStore";
 import { isDemoBusiness } from "@/lib/demo";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 
@@ -21,6 +23,17 @@ export default function MenuInteractive({ business, groupedProducts, categories 
   // 👇 INICIALIZAMOS EL ROUTER AQUÍ
   const router = useRouter(); 
   const isOwner = useOwnBusiness()?.id === business.id;
+
+  // El carrito se guarda en el navegador: sin esto, el pedido saldría con los
+  // precios del día en que se añadió cada plato.
+  const syncWithMenu = useCartStore((state) => state.syncWithMenu);
+  useEffect(() => {
+    const removed = syncWithMenu(
+      business.id,
+      business.products.map(({ id, title, price, currency }) => ({ id, title, price, currency })),
+    );
+    if (removed.length > 0) toast.warning(`Ya no está disponible y se quitó de tu pedido: ${removed.join(", ")}`);
+  }, [syncWithMenu, business]);
 
   // Estado para controlar qué pestaña está activa (por defecto la primera)
   const [activeCategory, setActiveCategory] = useState(categories[0] || "");
@@ -130,6 +143,7 @@ export default function MenuInteractive({ business, groupedProducts, categories 
                       title: product.title,
                       description: product.description,
                       price: product.price,
+                      currency: product.currency,
                       businessId: business.id,
                       image: product.images[0]?.url 
                     }}
