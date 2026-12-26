@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { formatPrice, BLUR_PLACEHOLDER, optimizeImage } from "@/lib/utils";
 import DemoBadge from "@/components/DemoBadge";
-import { getSellerWhatsAppUrl } from "@/lib/contact";
+import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
 import { isDemoBusiness } from "@/lib/demo";
 
 interface ProductCardProps {
@@ -216,6 +216,17 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
 
           {isOwn ? (
             <EditOwnProductLink slug={ownBusiness.slug} productId={product.id} />
+          ) : isDemo ? (
+            // Nada que comprar: el botón lleva a pedir una tienda como esta.
+            <a
+              href={getLaChopinWhatsAppUrl("Hola, he visto la tienda de ejemplo y quiero una para mi negocio en LaChopin.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2 py-2.5 text-center text-xs font-bold text-amber-950 transition-colors hover:bg-amber-100 active:scale-[0.98]"
+            >
+              <MessageCircle size={14} className="shrink-0" />
+              Quiero una tienda así
+            </a>
           ) : (
           <div className="space-y-2">
             {isSold ? (
@@ -240,7 +251,7 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
                 onClick={handleContactClick}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed"
               >
-                {isDemo ? "Tienda de ejemplo" : "Sin WhatsApp"}
+                Sin WhatsApp
               </button>
             )}
             <AddToCartButton product={product} disabled={isSold} />
