@@ -9,7 +9,7 @@ import JoinLaChopinFloatingCTA from "@/components/JoinLaChopinFloatingCTA";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Directorio de Tiendas | LaChopin",
+  title: "Directorio de Tiendas",
   description: "Descubre todas las tiendas y vendedores verificados en LaChopin.",
 };
 

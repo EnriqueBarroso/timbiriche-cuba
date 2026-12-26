@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "LaChopin Empresas | Venta Mayorista en Cuba",
+  title: { absolute: "LaChopin Empresas | Venta Mayorista en Cuba" },
   description: "Encuentra proveedores, importadores y lotes al por mayor para abastecer tu Mipyme, paladar o negocio en Cuba.",
 };
 

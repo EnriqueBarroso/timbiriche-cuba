@@ -36,7 +36,7 @@ npm run start:dev
 ## Estructura — Frontend
 
 - `app/` — rutas (App Router). Páginas clave: `/`, `/categorias`, `/product/[id]`, `/vender/nuevo`, `/vender/nuevo-plato`, `/vendedor/[slug]`, `/vendedor/dashboard`, `/perfil`, `/favoritos`, `/mis-publicaciones`, `/eats`, `/admin`, `/sign-in`, `/sign-up`, `/checkout`, `/carrito`.
-- `components/` — UI (ProductCard, CategoryCard, HeroCarousel, Navbar, Newsletter, MainWrapper, ui/* shadcn-style).
+- `components/` — UI (ProductCard, HeroCarousel, Navbar, MainWrapper, ui/* shadcn-style).
 - `contexts/` — `CartContext` (persistencia localStorage), `FavoritesContext`, `OwnBusinessContext` (negocio del usuario conectado: el dueño ve controles de gestión en vez de botones de compra).
   - Carrito: cada producto guarda su `businessId`. `/checkout` agrupa por vendedor y vuelve a comprobar precio, stock y teléfono en el servidor (`app/checkout/actions.ts` → `lib/cart-vendor-resolution.ts`) antes de preparar un WhatsApp por vendedor. Los teléfonos de vendedores se validan con `getSellerWhatsAppUrl` (`lib/contact.ts`).
 - `lib/`:
@@ -46,8 +46,7 @@ npm run start:dev
   - `categories.ts` — definición única de categorías (id, label, icon, **image**, subcategories) — fuente para `/categorias` y filtros.
   - `demo.ts` — slugs de las tiendas de ejemplo: llevan etiqueta, no muestran contacto ni aceptan pedidos, y quedan fuera de Google. Para convertir una en real, quitar su slug de la lista.
   - `utils.ts` — helpers (`isAdmin`, `formatPrice`, `optimizeImage`, `BLUR_PLACEHOLDER`).
-  - `redis.ts` — cliente Upstash Redis (rate limiting).
-- `proxy.ts` — middleware: auth Clerk + rate limiting (Upstash). Rutas protegidas: `/vender`, `/perfil`, `/api/upload`, `/editar`. Públicas: `/vendedor`, `/product`. Si Redis/Clerk fallan, degrada de forma controlada (no rompe rutas públicas).
+- `proxy.ts` — middleware: auth Clerk + rate limiting (Upstash; el cliente Redis se crea aquí mismo). Rutas protegidas: `/vender`, `/perfil`, `/api/upload`, `/editar`. Públicas: `/vendedor`, `/product`. Si Redis/Clerk fallan, degrada de forma controlada (no rompe rutas públicas).
 
 ### Convención CATEGORY_IMAGES (home) vs lib/categories.ts (/categorias)
 
@@ -118,7 +117,7 @@ npm run start:dev
 
 1. El **padre directo** de `<Image fill>` debe tener `position: relative` (o `absolute`/`fixed`). Si no, Next.js muestra warning en consola y la imagen no se ve.
 2. Si ese padre es un `<Link>` (renderiza `<a>`, `display: inline` por defecto) y se le da tamaño vía `aspect-[w/h]`, **`aspect-ratio` no aplica a elementos `inline`** → altura colapsa a 0 → "Image ... has fill and a height value of 0". Solución: agregar `block` (o `flex`) al className del `<Link>`/`<a>`.
-   - Caso real corregido: `components/CategoryCard.tsx` (`className="group relative block overflow-hidden rounded-2xl aspect-[16/10] bg-muted"`).
+   - Ejemplo de className correcto: `className="group relative block overflow-hidden rounded-2xl aspect-[16/10] bg-muted"`.
 3. `components/ProductCard.tsx` tiene el mismo patrón correcto: `<Link className="relative block h-full w-full">`.
 
 ## Animaciones

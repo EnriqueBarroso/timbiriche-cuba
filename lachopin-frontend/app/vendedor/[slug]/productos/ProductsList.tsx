@@ -41,8 +41,7 @@ export default function ProductsList({ products, slug, cupExchangeRate }: Props)
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todos");
 
-  // Mismo patrón de filtrado que InventoryManager.tsx (/mis-publicaciones):
-  // categorías únicas extraídas del catálogo real del negocio, con "Todos" por defecto.
+  // Categorías únicas extraídas del catálogo real del negocio, con "Todos" por defecto.
   const categories = useMemo(() => {
     const unique = Array.from(new Set(products.map((p) => p.category || "Sin categoría")));
     return ["Todos", ...unique];
