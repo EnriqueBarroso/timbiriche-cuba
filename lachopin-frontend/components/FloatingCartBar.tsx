@@ -52,8 +52,8 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
 
     return (
         <>
-            {/* Barra Flotante (Bottom Bar) */}
-            <div className="fixed bottom-0 left-0 w-full p-4 z-40 bg-transparent">
+            {/* Barra Flotante: en móvil va encima de BottomNav (h-16) */}
+            <div className="fixed bottom-16 md:bottom-0 left-0 w-full p-4 z-40 bg-transparent">
                 <button
                     onClick={() => setIsOpen(true)}
                     className="w-full bg-black text-white rounded-full p-4 shadow-2xl flex items-center justify-between hover:bg-gray-800 transition-colors"
@@ -70,7 +70,7 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
 
             {/* Modal del Resumen (Paso 2 del Mockup) */}
             {isOpen && (
-                <div className="fixed inset-0 z-50 flex flex-col justify-end sm:items-center bg-black/50 backdrop-blur-sm">
+                <div className="fixed inset-0 z-[60] flex flex-col justify-end sm:items-center bg-black/50 backdrop-blur-sm">
                     <div className="bg-white w-full max-w-md rounded-t-3xl p-5 shadow-2xl animate-in slide-in-from-bottom-full duration-300">
 
                         {/* Header Modal */}

@@ -19,6 +19,8 @@ interface CartState {
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
+  /** Pone al día el carrito con el menú actual y devuelve los platos que ya no están. */
+  syncWithMenu: (businessId: string, menu: Omit<CartItem, 'quantity'>[]) => string[];
   getTotalItems: () => number;
   getTotalPrice: () => number;
 }
@@ -68,6 +70,21 @@ export const useCartStore = create<CartState>()(
       }),
 
       clearCart: () => set({ items: [], businessId: null }),
+
+      syncWithMenu: (menuBusinessId, menu) => {
+        const { items, businessId } = get();
+        if (businessId !== menuBusinessId) return [];
+
+        const available = new Map(menu.map((product) => [product.id, product]));
+        const updated = items.flatMap((item) => {
+          const product = available.get(item.id);
+          return product
+            ? [{ ...item, title: product.title, price: product.price, currency: product.currency }]
+            : [];
+        });
+        set({ items: updated, businessId: updated.length > 0 ? businessId : null });
+        return items.filter((item) => !available.has(item.id)).map((item) => item.title);
+      },
 
       getTotalItems: () => get().items.reduce((total, item) => total + item.quantity, 0),
       
