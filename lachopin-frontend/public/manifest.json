@@ -1,7 +1,7 @@
 {
-  "name": "LaChopin - Mercado Online",
+  "name": "LaChopin - Tiendas y negocios de Cuba",
   "short_name": "LaChopin",
-  "description": "Compra y vende ropa, celulares y más en Cuba.",
+  "description": "Tiendas y negocios de Cuba con pedidos por WhatsApp.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",

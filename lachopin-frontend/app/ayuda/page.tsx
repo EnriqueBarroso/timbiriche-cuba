@@ -1,6 +1,6 @@
 import { MessageCircle, Mail, HelpCircle, FileQuestion } from "lucide-react";
 import Link from "next/link";
-import { LACHOPIN_CONTACT_EMAIL, getLaChopinWhatsAppUrl } from "@/lib/contact";
+import { LACHOPIN_CONTACT_EMAIL, LACHOPIN_WHATSAPP_DISPLAY, getLaChopinWhatsAppUrl } from "@/lib/contact";
 
 const WHATSAPP_SUPPORT = getLaChopinWhatsAppUrl();
 
@@ -18,15 +18,20 @@ const faqs = [
     question: "¿Cómo consigo mi propia tienda?",
     answer: (
       <>
+        Primero{" "}
+        <Link href="/sign-up" className="text-blue-600 font-bold hover:underline">
+          crea tu cuenta
+        </Link>{" "}
+        en LaChopin. Después{" "}
         <a
           href={WHATSAPP_SUPPORT}
           target="_blank"
           rel="noopener noreferrer"
           className="text-blue-600 font-bold hover:underline"
         >
-          Contáctanos directamente por WhatsApp
+          escríbenos por WhatsApp
         </a>{" "}
-        y nosotros nos encargamos de armar tu tienda por ti, sin trámites ni registro.
+        y dinos con qué correo te registraste. Con ese correo creamos tu tienda, y tú la gestionas desde tu panel.
       </>
     ),
   },
@@ -34,7 +39,7 @@ const faqs = [
     question: "¿Cómo se paga?",
     answer: (
       <>
-        El pago y la entrega se coordinan directamente entre el comprador y el negocio.
+        El pago y la entrega se coordinan directamente entre el comprador y el negocio. LaChopin no cobra los pedidos ni hace envíos.
       </>
     ),
   },
@@ -42,16 +47,16 @@ const faqs = [
     question: "¿Cuánto cuesta tener una tienda?",
     answer: (
       <>
-        El precio depende del tipo de tienda, las funcionalidades y la modalidad de gestión. Te enviaremos una propuesta antes de comenzar.{" "}
+        El precio se acuerda con cada negocio, según lo que necesite.{" "}
         <a
           href={WHATSAPP_SUPPORT}
           target="_blank"
           rel="noopener noreferrer"
           className="text-blue-600 font-bold hover:underline"
         >
-          Contáctanos
+          Escríbenos
         </a>{" "}
-        para más detalles sobre precios.
+        y lo hablamos.
       </>
     ),
   },
@@ -91,7 +96,7 @@ const contactMethods = [
   {
     icon: <MessageCircle className="w-6 h-6" />,
     title: "WhatsApp",
-    description: "Respuesta en menos de 24h",
+    description: LACHOPIN_WHATSAPP_DISPLAY,
     action: "Chatear ahora",
     href: WHATSAPP_SUPPORT,
     color: "green",
@@ -127,7 +132,7 @@ export default function AyudaPage() {
       <div className="max-w-4xl mx-auto px-4 py-12">
         <div className="mb-12">
           <h2 className="text-2xl font-bold text-gray-900 mb-2">Preguntas Frecuentes</h2>
-          <p className="text-gray-600">Las dudas más comunes de nuestra comunidad</p>
+          <p className="text-gray-600">Las dudas más comunes</p>
         </div>
 
         <div className="space-y-4 mb-16">
@@ -157,7 +162,7 @@ export default function AyudaPage() {
         {/* Métodos de Contacto */}
         <div className="bg-gradient-to-br from-gray-50 to-white rounded-2xl p-8 border border-gray-100">
           <h2 className="text-2xl font-bold text-gray-900 mb-2 text-center">¿Aún necesitas ayuda?</h2>
-          <p className="text-gray-600 text-center mb-8">Nuestro equipo está disponible para asistirte</p>
+          <p className="text-gray-600 text-center mb-8">Escríbenos y te ayudamos</p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl mx-auto">
             {contactMethods.map((method, i) => (

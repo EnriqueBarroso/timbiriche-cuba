@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Consejos para Vender",
   description:
-    "Aprende a tomar mejores fotos, poner precios competitivos y vender más rápido en LaChopin.",
+    "Consejos para hacer mejores fotos, poner precios claros y describir bien tus productos.",
 };
 
 export default function SellingTipsPage() {
@@ -13,9 +13,9 @@ export default function SellingTipsPage() {
     <div className="bg-white">
       {/* Hero Section */}
       <div className="bg-blue-600 py-16 text-center text-white">
-        <h1 className="text-3xl font-black md:text-5xl mb-4">Vende más rápido en LaChopin</h1>
+        <h1 className="text-3xl font-black md:text-5xl mb-4">Consejos para vender en LaChopin</h1>
         <p className="text-blue-100 max-w-2xl mx-auto text-lg px-4">
-          Sigue estos consejos simples para destacar tus productos y cerrar tratos en tiempo récord.
+          Ideas simples para presentar mejor tus productos.
         </p>
       </div>
 
@@ -65,7 +65,7 @@ export default function SellingTipsPage() {
           <div>
             <h3 className="text-xl font-bold text-gray-900 mb-2">4. Seguridad ante todo</h3>
             <p className="text-gray-600 leading-relaxed">
-              Acuerda encuentros en lugares públicos y concurridos. Nunca envíes dinero por adelantado sin garantías. En LaChopin cuidamos a nuestra comunidad.
+              Acuerda encuentros en lugares públicos y concurridos. Nunca envíes dinero por adelantado sin garantías.
             </p>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default function SellingTipsPage() {
           href="/vender" 
           className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-all"
         >
-          Publicar Anuncio Ahora <ArrowRight className="w-5 h-5" />
+          Quiero mi tienda <ArrowRight className="w-5 h-5" />
         </Link>
       </div>
     </div>

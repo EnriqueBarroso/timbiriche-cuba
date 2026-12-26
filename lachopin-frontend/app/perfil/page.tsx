@@ -31,7 +31,7 @@ export default async function ProfilePage() {
           Aún no tienes una tienda en LaChopin
         </h1>
         <p className="text-gray-500 mb-8">
-          Las tiendas se configuran directamente por nuestro equipo — contáctanos para tener la tuya.
+          Las tiendas las creamos nosotros. Escríbenos por WhatsApp y dinos con qué correo te registraste.
         </p>
         <a
           href={WHATSAPP_URL}

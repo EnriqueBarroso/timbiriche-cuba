@@ -26,7 +26,7 @@ export default async function EatsHubPage() {
                         LaChopin <span className="bg-white text-red-600 px-3 py-1 rounded-xl">Eats</span>
                     </h1>
                     <p className="text-red-50 text-lg max-w-xl font-medium">
-                        Tus platos favoritos de los mejores restaurantes locales. Pide rápido, sin registros y directo al WhatsApp.
+                        Platos de restaurantes y paladares de Cuba. Pide por WhatsApp, sin registrarte.
                     </p>
                 </div>
             </div>

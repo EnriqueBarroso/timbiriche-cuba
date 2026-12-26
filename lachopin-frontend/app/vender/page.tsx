@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { MessageCircle, Store, Smartphone, Sparkles } from "lucide-react";
 import { getLaChopinWhatsAppUrl } from "@/lib/contact";
 
@@ -26,8 +27,8 @@ const FEATURES = [
   },
   {
     icon: Sparkles,
-    title: "Sin complicaciones",
-    description: "Nosotros configuramos tu tienda por ti, listo para empezar.",
+    title: "Tú la gestionas",
+    description: "Creamos tu tienda con el correo de tu cuenta y tú la llevas desde tu panel.",
   },
 ];
 
@@ -76,7 +77,11 @@ export default function VenderLandingPage() {
         </a>
 
         <p className="text-sm text-gray-400 mt-4">
-          Cuéntanos qué necesitas y te enviaremos una propuesta con alcance, precio y plazos definidos.
+          Primero{" "}
+          <Link href="/sign-up" className="font-bold hover:underline" style={{ color: TERRACOTTA }}>
+            crea tu cuenta
+          </Link>{" "}
+          y luego dinos con qué correo te registraste. Las condiciones se acuerdan contigo.
         </p>
       </div>
     </div>

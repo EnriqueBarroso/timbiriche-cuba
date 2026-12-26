@@ -26,7 +26,7 @@ const VERTICALS = [
   },
   {
     title: "Eats",
-    description: "Pide comida a domicilio por WhatsApp",
+    description: "Pide comida por WhatsApp",
     href: "/eats",
     image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80",
   },
@@ -42,7 +42,7 @@ const HOW_IT_WORKS_STEPS = [
   {
     icon: Compass,
     title: "Explora los negocios",
-    description: "Encuentra tiendas, restaurantes y mayoristas cerca de ti.",
+    description: "Encuentra tiendas, restaurantes y mayoristas de Cuba.",
   },
   {
     icon: MessageCircle,
@@ -305,7 +305,7 @@ export default async function Home({ searchParams }: Props) {
                 </h2>
                 <p className="text-sm text-muted-foreground mt-1">
                   {isDefaultView
-                    ? "Descubre las tiendas, paladares y mayoristas de nuestra comunidad"
+                    ? "Descubre las tiendas, paladares y mayoristas de LaChopin"
                     : "Descubre los productos más recientes de nuestras tiendas"}
                 </p>
               </div>
@@ -367,14 +367,14 @@ export default async function Home({ searchParams }: Props) {
               <p className="text-muted-foreground text-sm max-w-xs mx-auto mb-6">
                 {searchTerm
                   ? `No encontramos nada con "${searchTerm}".`
-                  : `Sé el primero en publicar en la categoría ${categoryName}.`
+                  : `Aún no hay productos en la categoría ${categoryName}.`
                 }
               </p>
               <Link
                 href="/vender"
                 className="bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-bold hover:bg-primary-hover transition-colors"
               >
-                Publicar Ahora
+                Quiero vender aquí
               </Link>
             </div>
           )}

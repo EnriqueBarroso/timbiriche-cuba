@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Directorio de Tiendas",
-  description: "Descubre todas las tiendas y vendedores verificados en LaChopin.",
+  description: "Descubre las tiendas y negocios de Cuba que están en LaChopin.",
 };
 
 // Mismas 9 categorías + imágenes que antes vivían en el home (app/page.tsx),

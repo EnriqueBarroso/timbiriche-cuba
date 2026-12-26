@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Shield, Lock, Eye, AlertTriangle } from "lucide-react";
 
 export default function SecurityPage() {
@@ -8,7 +9,7 @@ export default function SecurityPage() {
           <Shield className="w-8 h-8" />
         </div>
         <h1 className="text-3xl font-bold text-gray-900">Centro de Seguridad</h1>
-        <p className="text-gray-600 mt-2">Tu seguridad es nuestra prioridad número uno.</p>
+        <p className="text-gray-600 mt-2">Consejos para comprar y vender con cuidado.</p>
       </div>
 
       <div className="grid gap-8 md:grid-cols-2 mb-12">
@@ -16,14 +17,18 @@ export default function SecurityPage() {
           <Lock className="w-8 h-8 text-blue-600 mb-4" />
           <h3 className="text-lg font-bold text-gray-900 mb-2">Protección de Datos</h3>
           <p className="text-gray-600 text-sm">
-            Tus datos están encriptados. Nunca compartimos tu información personal con terceros sin tu consentimiento.
+            La web usa conexión cifrada (HTTPS) y no vendemos tus datos. En{" "}
+            <Link href="/privacidad" className="text-blue-600 font-bold hover:underline">Privacidad</Link>{" "}
+            puedes ver qué guardamos y qué proveedores usamos.
           </p>
         </div>
         <div className="bg-white p-6 rounded-xl border border-gray-100 shadow-sm">
           <Eye className="w-8 h-8 text-blue-600 mb-4" />
-          <h3 className="text-lg font-bold text-gray-900 mb-2">Moderación Activa</h3>
+          <h3 className="text-lg font-bold text-gray-900 mb-2">Avísanos</h3>
           <p className="text-gray-600 text-sm">
-            Revisamos los anuncios constantemente para eliminar contenido fraudulento, ilegal o engañoso.
+            Si ves un producto falso, ilegal o engañoso,{" "}
+            <Link href="/contacto" className="text-blue-600 font-bold hover:underline">escríbenos</Link>{" "}
+            y lo revisaremos.
           </p>
         </div>
       </div>

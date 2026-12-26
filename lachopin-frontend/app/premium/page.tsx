@@ -20,8 +20,8 @@ export default async function PremiumPage() {
           <h1 className="text-4xl font-bold tracking-tight">Ofertas Premium</h1>
         </div>
         <p className="text-amber-50 max-w-2xl text-lg">
-          Descubre una selección exclusiva de los mejores productos de LaChopin. 
-          Calidad garantizada, vendedores verificados y envíos rápidos.
+          Productos destacados en LaChopin. El pago y la entrega se acuerdan
+          directamente con cada negocio.
         </p>
       </header>
 
@@ -39,7 +39,7 @@ export default async function PremiumPage() {
           <div className="text-center py-20 bg-gray-100 rounded-2xl border-2 border-dashed border-gray-300">
             <Star className="w-12 h-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-xl font-semibold text-gray-700">Aún no hay ofertas premium</h3>
-            <p className="text-gray-500 mt-1">¡Vuelve pronto para descubrir productos exclusivos!</p>
+            <p className="text-gray-500 mt-1">Cuando haya productos destacados, los verás aquí.</p>
           </div>
         )}
       </section>

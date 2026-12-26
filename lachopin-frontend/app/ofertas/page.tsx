@@ -30,10 +30,7 @@ export default async function FlashDealsPage() {
         </h1>
         
         <div className="flex items-center justify-center gap-2 text-orange-100 font-medium text-sm md:text-lg">
-          <span>¡Precios bajos por tiempo limitado!</span>
-          <span className="bg-white/20 px-2 py-0.5 rounded text-xs uppercase font-bold tracking-wider">
-            Verificado
-          </span>
+          <span>Productos en oferta de los negocios de LaChopin</span>
         </div>
       </div>
 
@@ -53,7 +50,7 @@ export default async function FlashDealsPage() {
             </div>
             <h2 className="text-xl font-bold text-gray-900 mb-2">No hay ofertas activas ahora</h2>
             <p className="text-gray-500 max-w-md mx-auto mb-6">
-              Nuestros vendedores están preparando los mejores precios. Vuelve en un rato para no perdértelos.
+              Cuando un negocio tenga una oferta, la verás aquí.
             </p>
             <Link href="/" className="bg-blue-600 text-white px-6 py-2 rounded-full font-bold hover:bg-blue-700 transition-colors">
               Ver todos los productos

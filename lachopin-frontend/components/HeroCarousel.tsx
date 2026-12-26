@@ -14,7 +14,7 @@ import { JOIN_WHATSAPP_URL } from "@/components/JoinLaChopinFloatingCTA";
 const BANNERS = [
   {
     id: "negocios-cerca",
-    title: "Negocios cubanos cerca de ti",
+    title: "Negocios cubanos en un solo lugar",
     subtitle: "Comida, tiendas, hogar y más — cada negocio con su propio catálogo.",
     cta: "Explorar tiendas",
     href: "/tiendas",

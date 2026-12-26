@@ -9,7 +9,7 @@ import {
   User,
   ImagePlus,
   Pencil,
-  Power,
+  Tag,
   Settings,
 } from "lucide-react";
 
@@ -37,8 +37,8 @@ const FEATURES = [
   },
   {
     icon: Sparkles,
-    title: "Acompañamiento técnico",
-    description: "Puedes contratar mantenimiento o recibir la tienda para gestionarla por tu cuenta.",
+    title: "Tú la gestionas",
+    description: "Creamos tu tienda con el correo de tu cuenta y tú la llevas desde tu panel.",
   },
 ];
 
@@ -47,13 +47,13 @@ const STEPS = [
     icon: User,
     title: "Entra a \"Mis Productos\"",
     description:
-      "Toca tu foto de perfil arriba a la derecha y elige \"Mis Productos\" en el menú de cuenta.",
+      "Entra con el correo con el que te registraste. Toca tu foto de perfil arriba a la derecha y elige \"Mis Productos\" en el menú de cuenta.",
   },
   {
     icon: ImagePlus,
     title: "Agrega un producto con foto",
     description:
-      "Pulsa \"Agregar producto\", sube hasta 5 fotos desde tu teléfono u ordenador y completa nombre, precio, categoría y descripción.",
+      "Pulsa \"Agregar producto\", sube hasta 5 fotos desde tu teléfono u ordenador y completa nombre, precio en USD sin centavos, categoría y descripción. Si vendes comida, el botón es \"Agregar plato\".",
   },
   {
     icon: Pencil,
@@ -62,16 +62,16 @@ const STEPS = [
       "Toca el ícono de lápiz en cualquier producto de tu lista para cambiar sus datos o sus fotos.",
   },
   {
-    icon: Power,
-    title: "Activa o desactiva disponibilidad",
+    icon: Tag,
+    title: "Marca lo que se vendió",
     description:
-      "Usa el ícono de encendido junto a cada producto para marcarlo como disponible o vendido, al instante.",
+      "Toca el botón \"Disponible\" del producto para pasarlo a \"Vendido\": deja de verse en tu tienda. Tócalo otra vez para volver a ponerlo a la venta.",
   },
   {
     icon: Settings,
-    title: "Actualiza tu logo y portada",
+    title: "Actualiza los datos de tu tienda",
     description:
-      "En el menú de cuenta, entra a \"Configurar Negocio\" para subir un nuevo logo o imagen de portada, o pegar una URL si ya la tienes alojada.",
+      "En el menú de cuenta, entra a \"Configurar Negocio\" para cambiar tu logo, tu portada, tu WhatsApp o tu horario. Si pones ahí tu cambio, los precios salen también en CUP.",
   },
 ];
 
@@ -121,7 +121,11 @@ export default function ComoFuncionaPage() {
         </a>
 
         <p className="text-sm text-gray-400 mt-4">
-          Solicita una propuesta adaptada a tu negocio, con alcance y condiciones definidos.
+          Primero{" "}
+          <Link href="/sign-up" className="font-bold hover:underline" style={{ color: TERRACOTTA }}>
+            crea tu cuenta
+          </Link>{" "}
+          y luego dinos con qué correo te registraste. Las condiciones se acuerdan contigo.
         </p>
       </section>
 
