@@ -92,7 +92,7 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
-// Mismo patrón que BusinessStorefront.tsx para el badge de tipo de negocio.
+// Mismo patrón que RestaurantStorefront.tsx para el badge de tipo de negocio.
 function businessTypeLabel(business: ApiBusiness) {
   if (business.isRestaurant) return "Paladar";
   if (business.isWholesale) return "Mayorista";

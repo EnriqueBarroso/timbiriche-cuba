@@ -85,3 +85,17 @@ export const CATEGORIES = [
     subcategories: []
   },
 ] as const;
+
+// Categorías que usan los formularios de producto y no están en CATEGORIES.
+const EXTRA_LABELS: Record<string, string> = {
+  cellphones: "Celulares",
+  vehicles: "Vehículos",
+  appliances: "Electrodomésticos",
+  crafts: "Artesanía",
+  others: "Otros",
+};
+
+/** Nombre para mostrar. Los platos guardan ya el texto en español. */
+export function getCategoryLabel(category: string): string {
+  return CATEGORIES.find((c) => c.id === category)?.shortLabel ?? EXTRA_LABELS[category] ?? category;
+}

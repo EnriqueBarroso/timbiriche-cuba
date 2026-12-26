@@ -37,6 +37,7 @@ npm run start:dev
 
 - `app/` — rutas (App Router). Páginas clave: `/`, `/categorias`, `/product/[id]`, `/vender/nuevo`, `/vender/nuevo-plato`, `/vendedor/[slug]`, `/vendedor/dashboard`, `/perfil`, `/favoritos`, `/mis-publicaciones`, `/eats`, `/admin`, `/sign-in`, `/sign-up`, `/checkout`, `/carrito`.
 - `components/` — UI (ProductCard, HeroCarousel, Navbar, MainWrapper, ui/* shadcn-style).
+  - Página pública `/vendedor/[slug]`: `StoreStorefront` (tiendas y mayoristas, a todo el ancho; el color sale de `--store-accent`) o `RestaurantStorefront` (restaurantes).
 - `contexts/` — `CartContext` (persistencia localStorage), `FavoritesContext`, `OwnBusinessContext` (negocio del usuario conectado: el dueño ve controles de gestión en vez de botones de compra).
   - Carrito: cada producto guarda su `businessId`. `/checkout` agrupa por vendedor y vuelve a comprobar precio, stock y teléfono en el servidor (`app/checkout/actions.ts` → `lib/cart-vendor-resolution.ts`) antes de preparar un WhatsApp por vendedor. Los teléfonos de vendedores se validan con `getSellerWhatsAppUrl` (`lib/contact.ts`).
 - `lib/`:

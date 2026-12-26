@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import { getBusinessBySlug } from "@/lib/api";
-import BusinessStorefront from "@/components/BusinessStorefront";
+import RestaurantStorefront from "@/components/RestaurantStorefront";
+import StoreStorefront from "@/components/StoreStorefront";
 import { isDemoBusiness } from "@/lib/demo";
 
 interface VendedorPageProps {
@@ -29,5 +30,9 @@ export default async function VendedorProfilePage({ params }: VendedorPageProps)
   const business = await loadBusiness(slug);
   if (!business) notFound();
 
-  return <BusinessStorefront business={business} />;
+  return business.isRestaurant ? (
+    <RestaurantStorefront business={business} />
+  ) : (
+    <StoreStorefront business={business} />
+  );
 }

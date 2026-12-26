@@ -5,7 +5,7 @@ import Link from "next/link";
 import { MapPin, Clock, ShoppingBag, MessageCircle, ArrowLeft, Images } from "lucide-react";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 import { formatDualPrice } from "@/lib/utils";
-import { CATEGORIES } from "@/lib/categories";
+import { getCategoryLabel } from "@/lib/categories";
 import AddToCartButton from "@/components/AddToCartButton";
 import DemoBadge from "@/components/DemoBadge";
 import EditOwnProductLink from "@/components/EditOwnProductLink";
@@ -14,34 +14,15 @@ import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
 import { isDemoBusiness } from "@/lib/demo";
 
-// Los productos de tipo EATS usan texto libre en español ("Entradas",
-// "Postres"...) como categoría, así que se muestran tal cual. Los de tipo
-// MARKETPLACE usan los ids de lib/categories.ts (ej. "home"), pensados para
-// el filtro general del sitio, no para mostrarse — los traducimos a su
-// shortLabel ("Hogar") sin tocar el dato subyacente.
-const CATEGORY_LABELS: Record<string, string> = Object.fromEntries(
-  CATEGORIES.map((c) => [c.id, c.shortLabel]),
-);
-
-function categoryLabel(category: string) {
-  return CATEGORY_LABELS[category] || category;
-}
-
-// Paleta cálida (terracota + crema) para la tienda pública.
+// Paleta cálida (terracota + crema) para la página pública de un restaurante.
 const TERRACOTTA = "#B84C24";
 const CREAM = "#FBF3EA";
 
-function businessTypeLabel(business: ApiBusiness) {
-  if (business.isRestaurant) return "Paladar";
-  if (business.isWholesale) return "Mayorista";
-  return "Tienda";
-}
-
-interface BusinessStorefrontProps {
+interface RestaurantStorefrontProps {
   business: ApiBusiness;
 }
 
-export default function BusinessStorefront({ business }: BusinessStorefrontProps) {
+export default function RestaurantStorefront({ business }: RestaurantStorefrontProps) {
   const isOwner = useOwnBusiness()?.id === business.id;
 
   const groupedProducts = useMemo(() => {
@@ -105,7 +86,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
                 className="w-9 h-9 rounded-full object-cover border-2 border-white/80 shadow"
               />
               <span className="text-[11px] font-black uppercase tracking-widest text-white/80">
-                {businessTypeLabel(business)}
+                Paladar
               </span>
               {isDemo && <DemoBadge />}
             </div>
@@ -198,7 +179,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
                   }`}
                   style={currentCategory === category ? { backgroundColor: TERRACOTTA } : undefined}
                 >
-                  {categoryLabel(category)}
+                  {getCategoryLabel(category)}
                 </button>
               ))}
             </div>
@@ -209,7 +190,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
         <section className="px-5 py-6">
           {activeProducts.length > 0 ? (
             <>
-              <h2 className="text-lg font-black text-gray-900 mb-4">{categoryLabel(currentCategory)}</h2>
+              <h2 className="text-lg font-black text-gray-900 mb-4">{getCategoryLabel(currentCategory)}</h2>
               <div className="flex flex-col gap-4">
                 {activeProducts.map((product) => (
                   <ProductCard key={product.id} product={product} business={business} isOwner={isOwner} />
