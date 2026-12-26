@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getBusinessBySlug } from "@/lib/api";
 import MenuInteractive from "@/components/MenuInteractive";
+import { isDemoBusiness } from "@/lib/demo";
 
 interface MenuPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: MenuPageProps): Promise<Metadata> {
+  return isDemoBusiness(await params) ? { robots: { index: false } } : {};
 }
 
 export default async function EatsMenuPage({ params }: MenuPageProps) {

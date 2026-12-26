@@ -14,6 +14,8 @@ import { formatPrice, optimizeImage } from '@/lib/utils'
 import { ProductCard } from '@/components/ProductCard'
 import AddToCartButton from '@/components/AddToCartButton'
 import { getSellerWhatsAppUrl } from '@/lib/contact'
+import { isDemoBusiness } from '@/lib/demo'
+import DemoBadge from '@/components/DemoBadge'
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: {
       canonical: productUrl,
     },
+    ...(isDemoBusiness(product.business) && { robots: { index: false } }),
     openGraph: {
       title: `${title} — ${priceText}`,
       description,
@@ -99,6 +102,7 @@ export default async function ProductPage({ params }: Props) {
     `Hola, vi *${product.title}* en LaChopin. ¿Podrías confirmarme si sigue disponible?`,
   );
   const hasPhone = whatsappUrl !== null;
+  const isDemo = isDemoBusiness(product.business);
 
   const businessName = product.business?.storeName || 'Vendedor LaChopin';
   const avatarUrl = product.business?.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(businessName)}&background=random`;
@@ -131,7 +135,7 @@ export default async function ProductPage({ params }: Props) {
     <div className="min-h-screen pb-32 bg-gray-50">
 
       {/* ✅ JSON-LD STRUCTURED DATA */}
-      <ProductJsonLd
+      {!isDemo && <ProductJsonLd
         name={product.title}
         description={product.description}
         price={product.price}
@@ -140,7 +144,7 @@ export default async function ProductPage({ params }: Props) {
         url={`https://www.lachopin.com/product/${product.id}`}
         businessName={businessName}
         isSold={product.isSold}
-      />
+      />}
 
       {/* 1. Navbar Transparente */}
       <div className="fixed top-0 left-0 right-0 z-20 p-4 flex justify-between items-start pointer-events-none">
@@ -164,6 +168,12 @@ export default async function ProductPage({ params }: Props) {
                 {product.title}
               </h1>
             </div>
+
+            {isDemo && (
+              <p className="mt-3 flex items-center gap-2 text-sm text-amber-900">
+                <DemoBadge /> Producto de una tienda de ejemplo. No está a la venta.
+              </p>
+            )}
 
             <div className="mt-4 flex items-baseline justify-between">
               <div className="flex items-baseline gap-2">
@@ -328,7 +338,7 @@ export default async function ProductPage({ params }: Props) {
               ) : (
                 <button disabled className="flex-1 bg-gray-100 text-gray-400 h-12 md:h-14 rounded-full font-bold flex items-center justify-center gap-1.5 md:gap-2 cursor-not-allowed border border-gray-200">
                   <MessageCircle size={22} className="shrink-0" />
-                  <span className="text-sm md:text-base">Sin WhatsApp</span>
+                  <span className="text-sm md:text-base">{isDemo ? "Tienda de ejemplo" : "Sin WhatsApp"}</span>
                 </button>
               )}
             </>

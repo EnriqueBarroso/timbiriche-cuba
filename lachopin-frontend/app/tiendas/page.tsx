@@ -1,3 +1,5 @@
+import DemoBadge from "@/components/DemoBadge";
+import { isDemoBusiness } from "@/lib/demo";
 import { getBusinesses } from "@/lib/api";
 import Link from "next/link";
 import Image from "next/image";
@@ -56,6 +58,7 @@ function BusinessCard({ business }: { business: Awaited<ReturnType<typeof getBus
         <span className="truncate">{business.storeName}</span>
         {business.isVerified && <BadgeCheck className="w-4 h-4 text-blue-500 shrink-0" />}
       </h2>
+      {isDemoBusiness(business) && <DemoBadge className="mt-2" />}
 
       <p className="text-sm text-gray-500 mt-2 flex items-center justify-center gap-1 bg-gray-50 px-3 py-1 rounded-full w-fit">
         <ShoppingBag className="w-4 h-4" />

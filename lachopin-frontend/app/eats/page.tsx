@@ -1,3 +1,5 @@
+import DemoBadge from "@/components/DemoBadge";
+import { isDemoBusiness } from "@/lib/demo";
 import { getBusinesses } from "@/lib/api";
 import Link from "next/link";
 import { UtensilsCrossed, MapPin, ChevronRight } from "lucide-react";
@@ -73,6 +75,7 @@ export default async function EatsHubPage() {
                                         <h2 className="text-xl font-bold text-gray-900 mb-1 group-hover:text-red-600 transition-colors">
                                             {restaurant.storeName}
                                         </h2>
+                                        {isDemoBusiness(restaurant) && <DemoBadge className="mb-2" />}
 
                                         {restaurant.address && (
                                             <div className="flex items-center gap-1 text-sm text-gray-500 mb-4">

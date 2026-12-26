@@ -4,7 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation"; // 👈 Importamos el router
 import { ChevronLeft, Info } from "lucide-react";
 import MenuItemCard from "@/components/MenuItemCard";
+import DemoBadge from "@/components/DemoBadge";
 import FloatingCartBar from "@/components/FloatingCartBar";
+import { isDemoBusiness } from "@/lib/demo";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 
 interface MenuInteractiveProps {
@@ -71,6 +73,7 @@ export default function MenuInteractive({ business, groupedProducts, categories 
             <h1 className="text-3xl font-black tracking-tight mb-2 drop-shadow-lg text-center leading-none">
               {business.storeName || "Menú"}
             </h1>
+            {isDemoBusiness(business) && <DemoBadge className="mb-1" />}
             
             <span className="inline-flex items-center gap-1.5 bg-green-500/20 border border-green-500/40 text-green-50 text-[11px] font-black px-3 py-1.5 rounded-full backdrop-blur-md shadow-sm uppercase tracking-widest mt-1">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse shadow-[0_0_8px_rgba(74,222,128,0.8)]"></div>

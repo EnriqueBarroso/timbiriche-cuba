@@ -10,7 +10,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { formatPrice, BLUR_PLACEHOLDER, optimizeImage } from "@/lib/utils";
+import DemoBadge from "@/components/DemoBadge";
 import { getSellerWhatsAppUrl } from "@/lib/contact";
+import { isDemoBusiness } from "@/lib/demo";
 
 interface ProductCardProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,6 +63,7 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
   const whatsappMessage = `Hola, vi tu anuncio en LaChopin: *${title}*. ¿Sigue disponible?`;
   const whatsappLink = getSellerWhatsAppUrl(businessPhone, whatsappMessage);
   const hasValidPhone = whatsappLink !== null;
+  const isDemo = isDemoBusiness(business);
 
   const isSold = product.isSold || false;
   const isFlashOffer = product.isFlashOffer || false;
@@ -151,6 +154,8 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
           </Badge>
         )}
 
+        {isDemo && <DemoBadge className="mb-2" />}
+
         {/* Título */}
         <Link href={`/product/${product.id}`}>
           <h3 className={`text-sm md:text-base font-medium line-clamp-2 mb-1 transition-colors ${
@@ -228,7 +233,7 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
                 onClick={handleContactClick}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed"
               >
-                Sin WhatsApp
+                {isDemo ? "Tienda de ejemplo" : "Sin WhatsApp"}
               </button>
             )}
             <AddToCartButton product={product} disabled={isSold} />

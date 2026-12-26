@@ -1,3 +1,5 @@
+import { withoutDemoContact } from "@/lib/demo";
+
 // ---------------------------------------------------------------------------
 // Plain TypeScript types — mirrors what the NestJS API returns
 // ---------------------------------------------------------------------------
@@ -251,16 +253,24 @@ function buildQuery(filters: Record<string, string | boolean | number | undefine
 // Products
 // ---------------------------------------------------------------------------
 
+// Las lecturas públicas ocultan el contacto de las tiendas de ejemplo.
+function hideDemoContact(product: ApiProduct): ApiProduct {
+  return product.business
+    ? { ...product, business: withoutDemoContact(product.business) }
+    : product;
+}
+
 export async function getProducts(filters?: ProductFilters): Promise<ApiProduct[]> {
   const query = buildQuery({ ...filters });
-  return apiFetch<ApiProduct[]>(`/products${query}`);
+  return (await apiFetch<ApiProduct[]>(`/products${query}`)).map(hideDemoContact);
 }
 
 export async function getProductsPage(
   filters: ProductFilters & { page: number; limit?: number },
 ): Promise<ProductsPage> {
   const query = buildQuery({ ...filters });
-  return apiFetch<ProductsPage>(`/products${query}`);
+  const page = await apiFetch<ProductsPage>(`/products${query}`);
+  return { ...page, products: page.products.map(hideDemoContact) };
 }
 
 // Como getProductsPage, pero con vendidos y desactivados. Solo admin.
@@ -282,7 +292,7 @@ export async function getFlashOffers(): Promise<ApiProduct[]> {
 
 export async function getProductById(id: string): Promise<ApiProduct> {
   if (!id) throw new Error('getProductById: id es requerido.');
-  return apiFetch<ApiProduct>(`/products/${id}`);
+  return hideDemoContact(await apiFetch<ApiProduct>(`/products/${id}`));
 }
 
 // Como getProductById, pero también devuelve productos vendidos o desactivados
@@ -367,17 +377,17 @@ export async function createBusiness(
 
 export async function getBusinesses(filters?: BusinessFilters): Promise<ApiBusiness[]> {
   const query = buildQuery({ ...filters });
-  return apiFetch<ApiBusiness[]>(`/businesses${query}`);
+  return (await apiFetch<ApiBusiness[]>(`/businesses${query}`)).map(withoutDemoContact);
 }
 
 export async function getBusinessById(id: string): Promise<ApiBusiness> {
   if (!id) throw new Error('getBusinessById: id es requerido.');
-  return apiFetch<ApiBusiness>(`/businesses/${id}`);
+  return withoutDemoContact(await apiFetch<ApiBusiness>(`/businesses/${id}`));
 }
 
 export async function getBusinessBySlug(slug: string): Promise<ApiBusiness> {
   if (!slug) throw new Error('getBusinessBySlug: slug es requerido.');
-  return apiFetch<ApiBusiness>(`/businesses/slug/${slug}`);
+  return withoutDemoContact(await apiFetch<ApiBusiness>(`/businesses/slug/${slug}`));
 }
 
 // Lookup por email de contacto del negocio (no del usuario autenticado): úsalo
@@ -434,7 +444,7 @@ export async function getBusinessByOwnerId(
 
 export async function getBusinessProducts(businessId: string): Promise<ApiProduct[]> {
   if (!businessId) throw new Error('getBusinessProducts: businessId es requerido.');
-  return apiFetch<ApiProduct[]>(`/businesses/${businessId}/products`);
+  return (await apiFetch<ApiProduct[]>(`/businesses/${businessId}/products`)).map(hideDemoContact);
 }
 
 // Incluye vendidos y desactivados. La API solo lo permite al dueño y al admin.
