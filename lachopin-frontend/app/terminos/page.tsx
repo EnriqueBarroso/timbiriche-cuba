@@ -21,7 +21,7 @@ export default function TerminosPage() {
           </div>
           <h1 className="text-4xl font-bold mb-3">Términos y Condiciones</h1>
           <p className="text-gray-300">
-            Última actualización: {new Date().toLocaleDateString('es-ES', { year: 'numeric', month: 'long', day: 'numeric' })}
+            Última actualización: 26 de diciembre de 2026
           </p>
         </div>
       </div>
@@ -52,7 +52,7 @@ export default function TerminosPage() {
             </div>
             <div className="space-y-4 text-gray-700">
               <p>
-                <strong>LaChopin</strong> es una plataforma de anuncios clasificados que facilita el contacto 
+                <strong>LaChopin</strong> es una plataforma de tiendas y catálogos de negocios que facilita el contacto 
                 entre vendedores y compradores en Cuba. <strong>No procesamos pagos, no almacenamos mercancía 
                 ni actuamos como intermediarios en las transacciones.</strong>
               </p>
@@ -142,7 +142,8 @@ export default function TerminosPage() {
                 </Link>.
               </p>
               <p>
-                <strong>No vendemos ni compartimos</strong> tus datos con terceros sin tu consentimiento.
+                <strong>No vendemos tus datos.</strong> Para que la web funcione usamos proveedores externos,
+                que puedes ver en esa misma política.
               </p>
             </div>
           </section>

@@ -1,37 +1,40 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Cookie, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  getAnalyticsConsent,
+  setAnalyticsConsent,
+  subscribeToAnalyticsConsent,
+} from "@/lib/analytics-consent";
+
+// Aceptar y Rechazar comparten estilo a propósito: rechazar tiene que ser tan
+// fácil y visible como aceptar.
+const BUTTON_STYLES =
+  "bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-blue-700 active:scale-95 transition-all";
 
 export default function CookieNotice() {
-  const [visible, setVisible] = useState(false);
-  // En los menús de restaurante deja libre la barra «Ver pedido».
-  const isMenu = usePathname()?.endsWith("/menu");
+  const [ready, setReady] = useState(false);
+  const consent = useSyncExternalStore(subscribeToAnalyticsConsent, getAnalyticsConsent, () => null);
+  // En los menús deja libre la barra «Ver pedido». En la ficha de producto, la
+  // barra de compra taparía los botones del aviso.
+  const pathname = usePathname();
+  const hasBottomBar = pathname?.endsWith("/menu") || pathname?.startsWith("/product/");
 
   useEffect(() => {
-    const consent = localStorage.getItem("cookie-consent");
-    if (!consent) {
-      const timer = setTimeout(() => setVisible(true), 1500);
-      return () => clearTimeout(timer);
-    }
+    const timer = setTimeout(() => setReady(true), 1500);
+    return () => clearTimeout(timer);
   }, []);
 
-  function handleAccept() {
-    localStorage.setItem("cookie-consent", "accepted");
-    setVisible(false);
-  }
+  const handleAccept = () => setAnalyticsConsent("granted");
+  const handleDecline = () => setAnalyticsConsent("denied");
 
-  function handleDecline() {
-    localStorage.setItem("cookie-consent", "declined");
-    setVisible(false);
-  }
-
-  if (!visible) return null;
+  if (!ready || consent) return null;
 
   return (
-    <div className={`fixed ${isMenu ? "bottom-40 md:bottom-24" : "bottom-20 md:bottom-4"} left-4 right-4 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500`}>
+    <div className={`fixed ${hasBottomBar ? "bottom-40 md:bottom-24" : "bottom-20 md:bottom-4"} left-4 right-4 z-50 animate-in slide-in-from-bottom-4 fade-in duration-500`}>
       <div className="max-w-lg mx-auto bg-white rounded-2xl shadow-xl border border-gray-200 p-4 md:p-5">
         <div className="flex items-start gap-3">
           <div className="shrink-0 bg-yellow-100 p-2 rounded-full">
@@ -39,34 +42,30 @@ export default function CookieNotice() {
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm text-gray-700 leading-relaxed">
-              Usamos cookies esenciales para que LaChopin funcione correctamente.
-              Sin publicidad, sin rastreo.{" "}
+              Usamos cookies necesarias para que la web funcione. Si aceptas,
+              también usaremos cookies de Google Analytics para saber cómo se
+              usa la web.{" "}
               <Link
-                href="/privacidad"
+                href="/cookies"
                 className="text-blue-600 font-medium hover:underline"
               >
-                Más info
+                Más información
               </Link>
             </p>
             <div className="flex items-center gap-2 mt-3">
-              <button
-                onClick={handleAccept}
-                className="bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-blue-700 active:scale-95 transition-all"
-              >
-                Aceptar
-              </button>
-              <button
-                onClick={handleDecline}
-                className="text-gray-500 text-sm font-medium px-3 py-2 rounded-xl hover:bg-gray-100 transition-colors"
-              >
+              <button type="button" onClick={handleDecline} className={BUTTON_STYLES}>
                 Rechazar
+              </button>
+              <button type="button" onClick={handleAccept} className={BUTTON_STYLES}>
+                Aceptar
               </button>
             </div>
           </div>
           <button
+            type="button"
             onClick={handleDecline}
             className="shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
-            aria-label="Cerrar"
+            aria-label="Cerrar sin aceptar"
           >
             <X className="w-5 h-5" />
           </button>

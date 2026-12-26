@@ -58,6 +58,7 @@ export default function Footer() {
           <div className="flex flex-wrap justify-center gap-4 text-xs text-muted-foreground">
             <Link href="/terminos" className="hover:text-foreground">Términos y condiciones</Link>
             <Link href="/privacidad" className="hover:text-foreground">Privacidad</Link>
+            <Link href="/cookies" className="hover:text-foreground">Cookies</Link>
             {isHomePage && <span>Hecho con ❤️ para Cuba</span>}
           </div>
         </div>

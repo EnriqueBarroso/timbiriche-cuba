@@ -21,7 +21,7 @@ export default function PrivacidadPage() {
           </div>
           <h1 className="text-4xl font-bold mb-3">Política de Privacidad</h1>
           <p className="text-gray-300">
-            Última actualización: {new Date().toLocaleDateString("es-ES", { year: "numeric", month: "long", day: "numeric" })}
+            Última actualización: 26 de diciembre de 2026
           </p>
         </div>
       </div>
@@ -68,7 +68,8 @@ export default function PrivacidadPage() {
                 <ul className="list-disc pl-6 space-y-2">
                   <li>Nombre de tienda</li>
                   <li>Número de teléfono / WhatsApp</li>
-                  <li>Avatar personalizado</li>
+                  <li>Logo y foto de portada</li>
+                  <li>Dirección, horario y datos de Zelle, si los pones</li>
                 </ul>
               </div>
 
@@ -76,9 +77,14 @@ export default function PrivacidadPage() {
                 <p className="font-bold text-gray-900 mb-3">Datos generados por tu uso:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li>Productos publicados (título, descripción, imágenes, precio)</li>
-                  <li>Lista de favoritos</li>
-                  <li>Interacciones con la plataforma</li>
+                  <li>Tiendas que sigues</li>
+                  <li>Número de visitas de cada producto, sin guardar quién lo vio</li>
+                  <li>Lo que nos escribes en el formulario de contacto</li>
+                  <li>Datos de uso de la web a través de Google Analytics, solo si lo aceptas</li>
                 </ul>
+                <p className="mt-3 text-sm">
+                  Tu carrito y tus favoritos se guardan en tu navegador, no en nuestra base de datos.
+                </p>
               </div>
             </div>
           </section>
@@ -121,7 +127,7 @@ export default function PrivacidadPage() {
                 </div>
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <p className="font-bold text-gray-900">Supabase</p>
-                  <p className="text-sm text-gray-600">Base de datos (productos, vendedores, favoritos)</p>
+                  <p className="text-sm text-gray-600">Base de datos (cuentas, tiendas, productos y tiendas que sigues)</p>
                 </div>
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <p className="font-bold text-gray-900">Cloudinary</p>
@@ -129,7 +135,27 @@ export default function PrivacidadPage() {
                 </div>
                 <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
                   <p className="font-bold text-gray-900">Vercel</p>
-                  <p className="text-sm text-gray-600">Hosting y distribución de la plataforma</p>
+                  <p className="text-sm text-gray-600">Alojamiento de la web</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                  <p className="font-bold text-gray-900">Railway</p>
+                  <p className="text-sm text-gray-600">Alojamiento del servidor que gestiona tiendas y productos</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                  <p className="font-bold text-gray-900">Resend</p>
+                  <p className="text-sm text-gray-600">Envío de los mensajes del formulario de contacto</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                  <p className="font-bold text-gray-900">Upstash</p>
+                  <p className="text-sm text-gray-600">Límite de solicitudes para evitar abusos (usa tu dirección IP)</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                  <p className="font-bold text-gray-900">UI Avatars y Unsplash</p>
+                  <p className="text-sm text-gray-600">Algunas imágenes de la web, como los logos de tiendas que no tienen uno</p>
+                </div>
+                <div className="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                  <p className="font-bold text-gray-900">Google Analytics</p>
+                  <p className="text-sm text-gray-600">Estadísticas de uso de la web, solo si aceptas las cookies analíticas</p>
                 </div>
               </div>
 
@@ -147,25 +173,29 @@ export default function PrivacidadPage() {
               <h2 className="text-2xl font-bold text-gray-900 m-0">4. Cookies</h2>
             </div>
             <div className="space-y-4 text-gray-700">
-              <p>LaChopin utiliza cookies para:</p>
+              <p>LaChopin usa cookies y el almacenamiento de tu navegador para:</p>
 
               <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
-                <p className="font-bold text-gray-900 mb-3">Cookies esenciales:</p>
+                <p className="font-bold text-gray-900 mb-3">Necesarias:</p>
                 <ul className="list-disc pl-6 space-y-2">
                   <li><strong>Sesión de usuario</strong> — Mantener tu sesión activa mientras navegas (gestionada por Clerk)</li>
-                  <li><strong>Preferencias</strong> — Recordar ajustes básicos de la plataforma</li>
+                  <li><strong>Carrito y favoritos</strong> — Recordar los productos que eliges</li>
+                  <li><strong>Avisos</strong> — Recordar lo que elegiste sobre las cookies y los avisos que cerraste</li>
                 </ul>
               </div>
 
               <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
-                <p className="font-bold text-gray-900 mb-3">Cookies analíticas (opcionales):</p>
+                <p className="font-bold text-gray-900 mb-3">Analíticas (opcionales):</p>
                 <ul className="list-disc pl-6 space-y-2">
-                  <li><strong>Vercel Analytics</strong> — Datos anónimos de rendimiento y uso para mejorar la plataforma</li>
+                  <li><strong>Google Analytics</strong> — Saber cómo se usa la web. Solo se carga si lo aceptas</li>
                 </ul>
               </div>
 
               <p className="text-sm text-gray-500">
-                No utilizamos cookies de publicidad ni de rastreo de terceros.
+                No usamos cookies para mostrarte anuncios. Puedes ver el detalle y cambiar tu elección en la{" "}
+                <Link href="/cookies" className="text-blue-600 font-bold hover:underline">
+                  Política de Cookies
+                </Link>.
               </p>
             </div>
           </section>
@@ -198,19 +228,16 @@ export default function PrivacidadPage() {
               <h2 className="text-2xl font-bold text-gray-900 m-0">6. Retención de Datos</h2>
             </div>
             <div className="space-y-4 text-gray-700">
-              <p>Conservamos tus datos mientras tu cuenta esté activa. Si decides eliminar tu cuenta:</p>
+              <p>
+                Conservamos los datos de tu cuenta y de tu tienda mientras estén activas. El borrado no
+                es automático: escríbenos a la dirección de contacto del final de esta página para pedir
+                que eliminemos:
+              </p>
               <ul className="list-disc pl-6 space-y-2">
-                <li>Tus productos publicados serán eliminados</li>
-                <li>Tu perfil de vendedor dejará de ser visible</li>
-                <li>Tus datos personales serán borrados de nuestra base de datos en un plazo de 30 días</li>
-                <li>Las imágenes subidas a Cloudinary serán eliminadas</li>
+                <li>Tu tienda y sus productos</li>
+                <li>Tu cuenta y tus datos personales</li>
+                <li>Las imágenes que subiste</li>
               </ul>
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-4">
-                <p className="text-yellow-900 font-bold text-sm">
-                  ⚠️ Nota: Algunos datos anonimizados pueden conservarse con fines estadísticos,
-                  pero nunca serán vinculables a tu persona.
-                </p>
-              </div>
             </div>
           </section>
 
@@ -223,7 +250,6 @@ export default function PrivacidadPage() {
                 <li>Conexiones cifradas (HTTPS) en toda la plataforma</li>
                 <li>Autenticación segura a través de Clerk</li>
                 <li>Base de datos protegida con acceso restringido</li>
-                <li>Revisión periódica de vulnerabilidades</li>
               </ul>
               <p className="pt-3 text-sm text-gray-500">
                 Ningún sistema es 100% seguro. Si detectas alguna vulnerabilidad,

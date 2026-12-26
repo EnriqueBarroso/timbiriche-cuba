@@ -14,7 +14,7 @@ import SyncUser from "@/components/SyncUser";
 import BottomNav from "@/components/BottomNav";
 import AdminButton from "@/components/AdminButton";
 import CookieNotice from "@/components/CookieNotice";
-import { GoogleAnalytics } from '@next/third-parties/google';
+import Analytics from "@/components/Analytics";
 
 // Providers (Contextos)
 import { CartProvider } from "@/contexts/CartContext";
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     apple: "/apple-touch-icon.png",
   },
   openGraph: {
-    title: "LaChopin 🇨🇺 - Lo que buscas, lo tienes",
+    title: "LaChopin 🇨🇺 - Tiendas y negocios de Cuba",
     description: "Encuentra tiendas, restaurantes y mayoristas en Cuba. Pide directo por WhatsApp, sin intermediarios.",
     url: "https://www.lachopin.com",
     siteName: "LaChopin",
@@ -144,9 +144,9 @@ export default function RootLayout({
           {/* Utilidades Globales */}
           <Toaster position="bottom-center" richColors closeButton />
           <CookieNotice />
+          <Analytics />
 
         </body>
-        <GoogleAnalytics gaId="G-BZ481X6JRL" />
       </html>
     </ClerkProvider>
   );
