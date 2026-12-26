@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* /ayuda compone esta clase con `border-${color}-300`; Tailwind no la detecta sola. */
+@source inline("hover:border-blue-300");
+
 @custom-variant dark (&:is(.dark *));
 
 

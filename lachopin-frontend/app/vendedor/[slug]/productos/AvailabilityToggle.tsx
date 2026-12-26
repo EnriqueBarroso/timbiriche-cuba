@@ -9,9 +9,9 @@ interface Props {
   initialIsSold: boolean;
 }
 
-// Mismo endpoint/lógica que ya usa /mis-publicaciones (InventoryManager.tsx):
-// toggleProductAvailability invierte "isSold" en el backend. Aquí solo
-// añadimos el mismo patrón de actualización optimista.
+// Server action definida en app/mis-publicaciones/actions.ts:
+// toggleProductAvailability invierte "isSold" en el backend. Aquí
+// añadimos una actualización optimista.
 export default function AvailabilityToggle({ productId, initialIsSold }: Props) {
   const [isAvailable, setIsAvailable] = useState(!initialIsSold);
 
