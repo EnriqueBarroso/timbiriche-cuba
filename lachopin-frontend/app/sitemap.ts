@@ -1,6 +1,7 @@
 // app/sitemap.ts
 import type { MetadataRoute } from "next";
 import { getBusinesses, getProducts } from "@/lib/api";
+import { isDemoBusiness } from "@/lib/demo";
 
 // Sin esto el sitemap se genera una sola vez, en el build, y las tiendas y
 // productos nuevos no aparecerían hasta el siguiente despliegue.
@@ -30,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const businesses = await getBusinesses();
     businessPages = businesses
-      .filter((business) => business.slug)
+      .filter((business) => business.slug && !isDemoBusiness(business))
       .map((business) => ({
         url: `${baseUrl}/vendedor/${business.slug}`,
         changeFrequency: "weekly" as const,
@@ -42,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const products = await getProducts();
-    productPages = products.map((product) => ({
+    productPages = products.filter((product) => !isDemoBusiness(product.business)).map((product) => ({
       url: `${baseUrl}/product/${product.id}`,
       lastModified: new Date(product.updatedAt),
       changeFrequency: "weekly" as const,

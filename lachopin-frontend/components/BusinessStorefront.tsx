@@ -7,7 +7,9 @@ import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 import { formatDualPrice } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
 import AddToCartButton from "@/components/AddToCartButton";
-import { getSellerWhatsAppUrl } from "@/lib/contact";
+import DemoBadge from "@/components/DemoBadge";
+import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
+import { isDemoBusiness } from "@/lib/demo";
 
 // Los productos de tipo EATS usan texto libre en español ("Entradas",
 // "Postres"...) como categoría, así que se muestran tal cual. Los de tipo
@@ -63,6 +65,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
       ? `${business.openTime} – ${business.closeTime}`
       : null;
 
+  const isDemo = isDemoBusiness(business);
   const contactMessage = `¡Hola! Vi "${business.storeName}" en LaChopin y quisiera más información.`;
   const contactUrl = getSellerWhatsAppUrl(business.phoneNumber, contactMessage);
 
@@ -99,6 +102,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
               <span className="text-[11px] font-black uppercase tracking-widest text-white/80">
                 {businessTypeLabel(business)}
               </span>
+              {isDemo && <DemoBadge />}
             </div>
             <h1 className="text-3xl font-black text-white leading-tight mb-1.5">
               {business.storeName}
@@ -118,7 +122,22 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
 
         {/* CTA WHATSAPP */}
         <div className="px-5 mt-4">
-          {contactUrl ? (
+          {isDemo ? (
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
+              <p className="font-black text-amber-950">Tienda de ejemplo</p>
+              <p className="mt-1 text-sm text-amber-900">
+                Así se ve un negocio en LaChopin. Sus productos no están a la venta.
+              </p>
+              <a
+                href={getLaChopinWhatsAppUrl("Hola, he visto la tienda de ejemplo y quiero una para mi negocio en LaChopin.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-sm font-black text-white transition-all hover:brightness-105 active:scale-[0.98]"
+              >
+                <MessageCircle size={18} /> Quiero una tienda así
+              </a>
+            </div>
+          ) : contactUrl ? (
             <a
               href={contactUrl}
               target="_blank"
@@ -281,7 +300,7 @@ function ProductCard({
           >
             <MessageCircle size={13} /> Consultar por WhatsApp
           </a>
-        ) : (
+        ) : isDemoBusiness(business) ? null : (
           <p className="mt-2 text-xs text-amber-800" role="status">
             WhatsApp no disponible: teléfono del negocio ausente o no válido.
           </p>

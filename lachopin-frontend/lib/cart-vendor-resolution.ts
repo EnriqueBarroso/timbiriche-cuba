@@ -1,6 +1,7 @@
 import { ApiError, getBusinessById, getProductById } from "@/lib/api";
 import type { ApiBusiness, ApiProduct } from "@/lib/api";
 import { getWhatsAppNumberCandidate } from "@/lib/contact";
+import { isDemoBusiness } from "@/lib/demo";
 
 export interface CartItemVendorIdentity {
   id: string;
@@ -13,6 +14,7 @@ export type CartVendorUnavailableReason =
   | "business_lookup_failed"
   | "business_id_mismatch"
   | "invalid_business_phone"
+  | "demo_business"
   | "product_not_found"
   | "product_inactive"
   | "product_sold"
@@ -103,7 +105,8 @@ export async function resolveCartVendors<TItem extends CartItemVendorIdentity>(
       } else {
         const rawPhone: unknown = resolvedBusiness.phoneNumber;
         whatsappNumber = getWhatsAppNumberCandidate(rawPhone);
-        if (!whatsappNumber) reasons.add("invalid_business_phone");
+        if (isDemoBusiness(resolvedBusiness)) reasons.add("demo_business");
+        else if (!whatsappNumber) reasons.add("invalid_business_phone");
 
         business = {
           id: resolvedBusiness.id,

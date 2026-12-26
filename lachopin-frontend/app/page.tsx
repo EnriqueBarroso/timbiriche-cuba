@@ -1,3 +1,5 @@
+import DemoBadge from "@/components/DemoBadge";
+import { isDemoBusiness } from "@/lib/demo";
 import { getProducts } from "@/lib/actions";
 import { getBusinesses, type ApiBusiness } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
@@ -126,6 +128,7 @@ function BusinessGridCard({ business }: { business: ApiBusiness }) {
       >
         {businessTypeLabel(business)}
       </span>
+      {isDemoBusiness(business) && <DemoBadge className="absolute left-2 top-2" />}
 
       <div className="absolute bottom-0 left-0 right-0 p-3 flex items-center gap-2">
         <div className="relative w-9 h-9 rounded-full overflow-hidden border-2 border-white shadow shrink-0 bg-white">

@@ -44,6 +44,7 @@ npm run start:dev
   - `contact.ts` — única fuente del WhatsApp y el email de contacto públicos (`getLaChopinWhatsAppUrl`, `LACHOPIN_CONTACT_EMAIL`). No escribir números ni enlaces `wa.me` de LaChopin a mano.
   - `actions.ts` — Server Actions (checks de admin, gestión de productos/vendedores).
   - `categories.ts` — definición única de categorías (id, label, icon, **image**, subcategories) — fuente para `/categorias` y filtros.
+  - `demo.ts` — slugs de las tiendas de ejemplo: llevan etiqueta, no muestran contacto ni aceptan pedidos, y quedan fuera de Google. Para convertir una en real, quitar su slug de la lista.
   - `utils.ts` — helpers (`isAdmin`, `formatPrice`, `optimizeImage`, `BLUR_PLACEHOLDER`).
   - `redis.ts` — cliente Upstash Redis (rate limiting).
 - `proxy.ts` — middleware: auth Clerk + rate limiting (Upstash). Rutas protegidas: `/vender`, `/perfil`, `/api/upload`, `/editar`. Públicas: `/vendedor`, `/product`. Si Redis/Clerk fallan, degrada de forma controlada (no rompe rutas públicas).
