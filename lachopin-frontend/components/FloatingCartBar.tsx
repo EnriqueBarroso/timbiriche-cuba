@@ -4,7 +4,8 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
 import { getSellerWhatsAppUrl } from "@/lib/contact";
-import { buildOrderMessage } from "@/lib/order-message";
+import { buildOrderMessage, getTotalsByCurrency } from "@/lib/order-message";
+import { formatPrice } from "@/lib/utils";
 
 // Recibimos los datos del restaurante como props desde la página principal
 interface FloatingCartBarProps {
@@ -15,11 +16,16 @@ interface FloatingCartBarProps {
 
 export default function FloatingCartBar({ businessId, businessName, businessPhoneNumber }: FloatingCartBarProps) {
     const [isOpen, setIsOpen] = useState(false);
-    const { items, businessId: cartBusinessId, getTotalItems, getTotalPrice } = useCartStore();
+    const { items, businessId: cartBusinessId } = useCartStore();
     const [messageStatus, setMessageStatus] = useState("");
 
-    const totalItems = getTotalItems();
-    const totalPrice = getTotalPrice();
+    // Se calcula desde `items`: los getters del store se saltan el estado inicial
+    // del servidor y provocaban un error de hidratación.
+    const lines = items.map((item) => ({ ...item, currency: item.currency ?? "USD" }));
+    const totalItems = items.reduce((total, item) => total + item.quantity, 0);
+    const totalPrice = getTotalsByCurrency(lines)
+        .map(([currency, total]) => formatPrice(total, currency))
+        .join(" · ");
     const sellerMatchesCart = cartBusinessId === businessId;
     const sellerPhoneIsValid = getSellerWhatsAppUrl(businessPhoneNumber, "") !== null;
 
@@ -27,10 +33,7 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
     if (totalItems === 0) return null;
 
     const handleWhatsAppCheckout = () => {
-        const message = buildOrderMessage(
-            businessName,
-            items.map((item) => ({ ...item, currency: item.currency ?? "USD" })),
-        );
+        const message = buildOrderMessage(businessName, lines);
         if (!sellerMatchesCart) {
             setMessageStatus("El carrito pertenece a otro restaurante. Abre el menú de ese negocio para preparar su consulta.");
             return;
@@ -64,7 +67,7 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
                         </div>
                         <span className="font-semibold text-base">Ver pedido</span>
                     </div>
-                    <span className="font-bold text-lg">${totalPrice.toFixed(2)}</span>
+                    <span className="font-bold text-lg">{totalPrice}</span>
                 </button>
             </div>
 
@@ -87,13 +90,16 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
                                 <div key={item.id} className="flex flex-col py-3 border-b border-gray-50">
                                     <div className="flex justify-between items-start">
                                         <span className="text-sm font-semibold text-gray-800">{item.title}</span>
-                                        <span className="text-sm font-bold">${(item.price * item.quantity).toFixed(2)}</span>
+                                        <span className="text-sm font-bold">{formatPrice(item.price * item.quantity, item.currency)}</span>
                                     </div>
                                     {/* Controles + / - dentro del carrito como en el mockup */}
                                     <div className="flex items-center gap-4 mt-2">
                                         <div className="flex items-center border border-gray-200 rounded-md">
                                             <button
-                                                onClick={() => useCartStore.getState().updateQuantity(item.id, item.quantity - 1)}
+                                                onClick={() => {
+                                                    if (totalItems === 1) setIsOpen(false);
+                                                    useCartStore.getState().updateQuantity(item.id, item.quantity - 1);
+                                                }}
                                                 className="px-3 py-1 text-gray-500 hover:bg-gray-50"
                                             >-</button>
                                             <span className="px-2 text-sm font-semibold">{item.quantity}</span>
@@ -118,7 +124,7 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
                             </div>
                             <div className="flex justify-between text-gray-500">
                                 <span>Subtotal</span>
-                                <span>${totalPrice.toFixed(2)}</span>
+                                <span>{totalPrice}</span>
                             </div>
                             {/* Placeholder para IVA si lo necesitas en el futuro */}
                             {/* <div className="flex justify-between text-gray-500">
@@ -127,7 +133,7 @@ export default function FloatingCartBar({ businessId, businessName, businessPhon
         </div> */}
                             <div className="flex justify-between font-bold text-lg text-gray-900 pt-2 border-t">
                                 <span>Total</span>
-                                <span>${totalPrice.toFixed(2)}</span>
+                                <span>{totalPrice}</span>
                             </div>
                         </div>
 

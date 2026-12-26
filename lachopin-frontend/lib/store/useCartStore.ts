@@ -21,8 +21,6 @@ interface CartState {
   clearCart: () => void;
   /** Pone al día el carrito con el menú actual y devuelve los platos que ya no están. */
   syncWithMenu: (businessId: string, menu: Omit<CartItem, 'quantity'>[]) => string[];
-  getTotalItems: () => number;
-  getTotalPrice: () => number;
 }
 
 export const useCartStore = create<CartState>()(
@@ -85,10 +83,6 @@ export const useCartStore = create<CartState>()(
         set({ items: updated, businessId: updated.length > 0 ? businessId : null });
         return items.filter((item) => !available.has(item.id)).map((item) => item.title);
       },
-
-      getTotalItems: () => get().items.reduce((total, item) => total + item.quantity, 0),
-      
-      getTotalPrice: () => get().items.reduce((total, item) => total + (item.price * item.quantity), 0),
     }),
     {
       name: 'lachopin-eats-cart', // Nombre en el localStorage

@@ -33,6 +33,7 @@ interface Props {
 export default function NewProductForm({ slug }: Props) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
   // Guard con ref (no state) para bloquear dobles envíos sin depender del
   // timing de re-render de `isLoading`.
   const isSubmittingRef = useRef(false);
@@ -109,7 +110,8 @@ export default function NewProductForm({ slug }: Props) {
             <label className="block text-sm font-bold text-gray-700 mb-2">Fotos *</label>
             <MultiImageUpload
               images={formData.images}
-              onChange={(images) => setFormData({ ...formData, images })}
+              onChange={(images) => setFormData((prev) => ({ ...prev, images }))}
+              onUploadingChange={setIsUploading}
             />
           </div>
 
@@ -172,7 +174,7 @@ export default function NewProductForm({ slug }: Props) {
           </div>
 
           <button
-            disabled={isLoading}
+            disabled={isLoading || isUploading}
             type="submit"
             className="w-full flex items-center justify-center gap-2 text-white py-3.5 rounded-2xl font-black text-base shadow-lg active:scale-[0.98] transition-all hover:brightness-105 disabled:opacity-60"
             style={{ backgroundColor: TERRACOTTA }}

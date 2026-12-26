@@ -3,6 +3,7 @@
 import { Minus, Plus, Utensils } from "lucide-react";
 import { useCartStore } from "@/lib/store/useCartStore";
 import Link from "next/link";
+import { formatPrice } from "@/lib/utils";
 import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 
 interface MenuItemProps {
@@ -70,7 +71,7 @@ export default function MenuItemCard({ product }: MenuItemProps) {
         {/* Precio y Botón Agregar (Rediseñados) */}
         <div className="flex items-center justify-between mt-3">
           <span className="text-base font-black text-gray-900 tracking-tight">
-            ${product.price.toFixed(2)}
+            {formatPrice(product.price, product.currency)}
           </span>
 
           {isOwn ? (
