@@ -467,6 +467,11 @@ export async function updateBusiness(
   });
 }
 
+// Borra también sus productos. Solo admin; 409 si tiene pedidos registrados.
+export async function deleteBusiness(id: string, token?: string): Promise<void> {
+  await apiFetch<{ message: string }>(`/businesses/${id}`, { method: 'DELETE', token });
+}
+
 // La API toma el usuario del token, tanto aquí como en toggleFollow.
 export async function getFollowing(token?: string): Promise<ApiFollowing[]> {
   return apiFetch<ApiFollowing[]>('/businesses/following', { token });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { updateBusiness, type ApiBusiness } from "@/lib/api";
 import { getAdminBusinesses } from "@/app/admin/getAdminBusinesses";
 import { Check, X, Star, Search } from "lucide-react";
+import DeleteBusinessButton from "@/app/admin/components/DeleteBusinessButton";
 import CreateBusinessForm from "@/app/admin/components/CreateBusinessForm";
 
 function BusinessTypeBadge({ business }: { business: ApiBusiness }) {
@@ -154,6 +155,7 @@ export default async function AdminBusinessesPage({ searchParams }: Props) {
                     </button>
                   </form>
                 </details>
+                <DeleteBusinessButton businessId={business.id} storeName={business.storeName} />
               </div>
             ))}
           </div>

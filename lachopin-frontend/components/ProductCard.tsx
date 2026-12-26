@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import FavoriteButton from "@/components/FavoriteButton";
 import AddToCartButton from "@/components/AddToCartButton";
+import EditOwnProductLink from "@/components/EditOwnProductLink";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
@@ -40,6 +42,7 @@ function timeAgo(date: string | Date): string {
 
 export function ProductCard({ product, compact = false, categoryLabel }: ProductCardProps) {
   const [imgError, setImgError] = useState(false);
+  const ownBusiness = useOwnBusiness();
 
   const rawImageUrl = product.images?.[0]?.url;
   const hasValidImage =
@@ -64,6 +67,7 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
   const whatsappLink = getSellerWhatsAppUrl(businessPhone, whatsappMessage);
   const hasValidPhone = whatsappLink !== null;
   const isDemo = isDemoBusiness(business);
+  const isOwn = !!ownBusiness && ownBusiness.id === (business?.id ?? product.businessId);
 
   const isSold = product.isSold || false;
   const isFlashOffer = product.isFlashOffer || false;
@@ -210,6 +214,9 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
             )}
           </div>
 
+          {isOwn ? (
+            <EditOwnProductLink slug={ownBusiness.slug} productId={product.id} />
+          ) : (
           <div className="space-y-2">
             {isSold ? (
               <button disabled className="flex w-full items-center justify-center gap-2 rounded-xl bg-muted py-2.5 text-xs font-semibold text-muted-foreground cursor-not-allowed">
@@ -238,6 +245,7 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
             )}
             <AddToCartButton product={product} disabled={isSold} />
           </div>
+          )}
         </div>
       </div>
     </Card>

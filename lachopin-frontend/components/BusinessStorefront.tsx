@@ -8,6 +8,9 @@ import { formatDualPrice } from "@/lib/utils";
 import { CATEGORIES } from "@/lib/categories";
 import AddToCartButton from "@/components/AddToCartButton";
 import DemoBadge from "@/components/DemoBadge";
+import EditOwnProductLink from "@/components/EditOwnProductLink";
+import OwnerPanel from "@/components/OwnerPanel";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
 import { isDemoBusiness } from "@/lib/demo";
 
@@ -39,6 +42,8 @@ interface BusinessStorefrontProps {
 }
 
 export default function BusinessStorefront({ business }: BusinessStorefrontProps) {
+  const isOwner = useOwnBusiness()?.id === business.id;
+
   const groupedProducts = useMemo(() => {
     const groups: Record<string, ProductInBusiness[]> = {};
     for (const product of business.products) {
@@ -120,9 +125,11 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
           </div>
         </section>
 
-        {/* CTA WHATSAPP */}
+        {/* PANEL DEL DUEÑO, o CTA WHATSAPP para los clientes */}
         <div className="px-5 mt-4">
-          {isDemo ? (
+          {isOwner ? (
+            <OwnerPanel business={business} />
+          ) : isDemo ? (
             <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center">
               <p className="font-black text-amber-950">Tienda de ejemplo</p>
               <p className="mt-1 text-sm text-amber-900">
@@ -205,7 +212,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
               <h2 className="text-lg font-black text-gray-900 mb-4">{categoryLabel(currentCategory)}</h2>
               <div className="flex flex-col gap-4">
                 {activeProducts.map((product) => (
-                  <ProductCard key={product.id} product={product} business={business} />
+                  <ProductCard key={product.id} product={product} business={business} isOwner={isOwner} />
                 ))}
               </div>
             </>
@@ -213,7 +220,7 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
             <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-black/10">
               <ShoppingBag className="w-10 h-10 text-gray-300 mx-auto mb-3" />
               <p className="font-bold text-gray-800">Aún no hay productos publicados.</p>
-              <p className="text-xs text-gray-400 mt-1">Vuelve pronto para ver el catálogo completo.</p>
+              <p className="text-xs text-gray-400 mt-1">{isOwner ? "Añade el primero con el botón de arriba." : "Vuelve pronto para ver el catálogo completo."}</p>
             </div>
           )}
         </section>
@@ -251,9 +258,11 @@ export default function BusinessStorefront({ business }: BusinessStorefrontProps
 function ProductCard({
   product,
   business,
+  isOwner,
 }: {
   product: ProductInBusiness;
   business: ApiBusiness;
+  isOwner: boolean;
 }) {
   const image = product.images[0]?.url || null;
   const extraImages = product.images.length - 1;
@@ -291,7 +300,9 @@ function ProductCard({
         {product.description && (
           <p className="text-sm text-gray-500 leading-relaxed">{product.description}</p>
         )}
-        {contactUrl ? (
+        {isOwner ? (
+          <EditOwnProductLink slug={business.slug ?? null} productId={product.id} />
+        ) : contactUrl ? (
           <a
             href={contactUrl}
             target="_blank"
@@ -305,12 +316,14 @@ function ProductCard({
             WhatsApp no disponible: teléfono del negocio ausente o no válido.
           </p>
         )}
-        <AddToCartButton
-          product={{
-            ...product,
-            business: { id: business.id, storeName: business.storeName },
-          }}
-        />
+        {!isOwner && (
+          <AddToCartButton
+            product={{
+              ...product,
+              business: { id: business.id, storeName: business.storeName },
+            }}
+          />
+        )}
       </div>
     </div>
   );

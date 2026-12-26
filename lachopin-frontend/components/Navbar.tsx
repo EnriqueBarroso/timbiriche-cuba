@@ -4,11 +4,11 @@ import { useState, Suspense, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { Search, Heart, ShoppingBag, ShoppingCart, Plus, User, Settings, X, Building2, Menu } from "lucide-react";
-import { SignedIn, SignedOut, SignInButton, UserButton, useAuth, useUser } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, optimizeImage } from "@/lib/utils";
-import { getBusinessByOwnerId } from "@/lib/api";
+import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -160,31 +160,7 @@ function NavbarContent() {
   // "Mis Productos" y "Ver mi Restaurante" necesitan el slug del negocio
   // del usuario autenticado para llevarlo directo a su propia página
   // (mismo mecanismo de resolución que se usaba antes por separado).
-  const { user } = useUser();
-  const { getToken } = useAuth();
-  const [businessSlug, setBusinessSlug] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function checkBusiness() {
-      if (!user) {
-        if (!cancelled) setBusinessSlug(null);
-        return;
-      }
-      try {
-        const business = await getBusinessByOwnerId(user.id, (await getToken()) ?? undefined);
-        if (!cancelled) setBusinessSlug(business?.slug ?? null);
-      } catch {
-        if (!cancelled) setBusinessSlug(null);
-      }
-    }
-
-    checkBusiness();
-    return () => {
-      cancelled = true;
-    };
-  }, [user, getToken]);
+  const businessSlug = useOwnBusiness()?.slug ?? null;
 
   // Sin negocio todavía: mandamos a /perfil, mismo fallback que ya usaba
   // /mis-publicaciones cuando el perfil estaba incompleto.

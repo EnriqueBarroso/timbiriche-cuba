@@ -1,5 +1,7 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
+import { getBusinessByOwnerId } from "@/lib/api";
 import type { CartItem } from "@/contexts/CartContext";
 import { resolveCartVendors, type ResolvedCartVendor } from "@/lib/cart-vendor-resolution";
 
@@ -13,5 +15,17 @@ export async function resolveCartVendorsAction(
   if (!Array.isArray(items) || items.length > MAX_CART_ITEMS) {
     throw new Error("Carrito no válido");
   }
-  return resolveCartVendors(items);
+
+  const { userId } = await auth();
+  const [vendors, own] = await Promise.all([
+    resolveCartVendors(items),
+    userId ? getBusinessByOwnerId(userId).catch(() => null) : null,
+  ]);
+
+  // Puede quedar en el carrito algo añadido antes de iniciar sesión.
+  return vendors.map((vendor) =>
+    own && vendor.businessId === own.id
+      ? { ...vendor, available: false, reasons: [...vendor.reasons, "own_business" as const] }
+      : vendor,
+  );
 }

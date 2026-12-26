@@ -15,6 +15,7 @@ export type CartVendorUnavailableReason =
   | "business_id_mismatch"
   | "invalid_business_phone"
   | "demo_business"
+  | "own_business"
   | "product_not_found"
   | "product_inactive"
   | "product_sold"
