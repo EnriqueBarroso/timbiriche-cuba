@@ -1,63 +1,83 @@
 "use server";
 
-import { createProduct } from "@/lib/api";
+import { ApiError, createProduct } from "@/lib/api";
 import { getManageableBusiness } from "@/lib/business-access";
 import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { v2 as cloudinary } from "cloudinary";
 
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-});
+const MAX_IMAGES = 5;
+const MAX_PRICE = 2_147_483_647; // Int de Postgres
 
-export async function createFoodProduct(businessSlug: string, formData: FormData) {
-  if (!businessSlug) throw new Error("Falta el negocio");
-  const business = await getManageableBusiness(businessSlug);
-  if (!business) throw new Error("No tienes permiso para publicar en este negocio");
+interface NewDish {
+  title: string;
+  price: string;
+  category: string;
+  images: string[];
+}
 
-  let finalImageUrl = "/placeholder.png";
-  const file = formData.get("file") as File;
-  const manualUrl = formData.get("imageUrl") as string;
+// Las fotos se suben desde el navegador a Cloudinary; aquí solo llegan URLs.
+function isCloudinaryUrl(value: unknown): value is string {
+  if (typeof value !== "string" || !URL.canParse(value)) return false;
+  const { protocol, hostname } = new URL(value);
+  return protocol === "https:" && hostname === "res.cloudinary.com";
+}
+
+function priceError(price: number): string | null {
+  if (!Number.isFinite(price) || price < 0) return "Escribe un precio válido.";
+  if (!Number.isInteger(price)) {
+    const lower = Math.floor(price);
+    const options = lower >= 1 ? `${lower} o ${lower + 1}` : "1";
+    return `El precio no admite centavos. Pon ${options} en lugar de ${price}.`;
+  }
+  if (price < 1) return "El precio debe ser de 1 como mínimo.";
+  if (price > MAX_PRICE) return "El precio es demasiado alto.";
+  return null;
+}
+
+// Devuelve `error` con un texto para el usuario: en producción Next oculta el
+// mensaje de los errores lanzados desde una Server Action.
+export async function createFoodProduct(
+  businessSlug: string,
+  data: NewDish,
+): Promise<{ error?: string }> {
+  const title = typeof data?.title === "string" ? data.title.trim() : "";
+  if (!title) return { error: "Escribe el nombre del plato." };
+
+  const rawPrice = typeof data.price === "string" ? data.price.trim() : "";
+  const price = rawPrice ? Number(rawPrice) : NaN;
+  const invalidPrice = priceError(price);
+  if (invalidPrice) return { error: invalidPrice };
+
+  const category = typeof data.category === "string" ? data.category.trim() : "";
+  if (!category) return { error: "Elige una categoría." };
+
+  const { images } = data;
+  if (!Array.isArray(images) || images.length > MAX_IMAGES || !images.every(isCloudinaryUrl)) {
+    return { error: "Alguna foto no es válida. Quítala y vuelve a subirla." };
+  }
 
   try {
-    if (file && file.size > 0) {
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      const uploadResult = await new Promise((resolve, reject) => {
-        cloudinary.uploader.upload_stream(
-          { folder: "luque-habana-menu" },
-          (error, result) => {
-            if (error) reject(error);
-            else resolve(result);
-          }
-        ).end(buffer);
-      });
-      finalImageUrl = (uploadResult as any).secure_url;
-    } else if (manualUrl && manualUrl.startsWith("http")) {
-      finalImageUrl = manualUrl;
-    }
+    const business = businessSlug ? await getManageableBusiness(businessSlug) : null;
+    if (!business) return { error: "No tienes permiso para publicar en este negocio." };
 
     const { getToken } = await auth();
     const token = await getToken();
     await createProduct({
-      title: formData.get("name") as string,
-      price: parseFloat(formData.get("price") as string) || 0,
-      category: formData.get("category") as string,
-      description: formData.get("description") as string,
+      title,
+      price,
+      category,
       businessId: business.id,
       type: "EATS",
-      images: [finalImageUrl],
+      images,
     }, token ?? undefined);
-
-    revalidatePath(`/vendedor/${businessSlug}/productos`);
   } catch (error) {
     console.error("Error al crear el plato:", error);
-    throw new Error("No se pudo crear el plato. Revisa la consola.");
+    if (error instanceof ApiError && [401, 403].includes(error.status)) {
+      return { error: "Tu sesión no permite publicar aquí. Vuelve a iniciar sesión." };
+    }
+    return { error: "No se pudo añadir el plato. Inténtalo de nuevo en un momento." };
   }
 
-  redirect(`/vendedor/${businessSlug}/productos`);
+  revalidatePath(`/vendedor/${businessSlug}/productos`);
+  return {};
 }

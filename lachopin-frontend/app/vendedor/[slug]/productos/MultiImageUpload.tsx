@@ -10,12 +10,14 @@ export const MAX_PRODUCT_IMAGES = 5;
 interface Props {
   images: string[];
   onChange: (images: string[]) => void;
+  // Para no enviar el formulario con una foto a medio subir.
+  onUploadingChange?: (isUploading: boolean) => void;
 }
 
 // Mismo mecanismo de subida directa a Cloudinary (unsigned) que ImageUpload.tsx,
 // pero soportando varios archivos y un límite de MAX_PRODUCT_IMAGES —
 // mismo límite que EditForm.tsx en /mis-publicaciones.
-export default function MultiImageUpload({ images, onChange }: Props) {
+export default function MultiImageUpload({ images, onChange, onUploadingChange }: Props) {
   const [isUploading, setIsUploading] = useState(false);
 
   const uploadFile = async (file: File): Promise<string | null> => {
@@ -49,6 +51,7 @@ export default function MultiImageUpload({ images, onChange }: Props) {
     const filesToUpload = files.slice(0, remainingSlots);
 
     setIsUploading(true);
+    onUploadingChange?.(true);
     try {
       const uploaded: string[] = [];
       for (const file of filesToUpload) {
@@ -66,6 +69,7 @@ export default function MultiImageUpload({ images, onChange }: Props) {
       alert("Error de conexión al subir las imágenes.");
     } finally {
       setIsUploading(false);
+      onUploadingChange?.(false);
     }
   };
 
