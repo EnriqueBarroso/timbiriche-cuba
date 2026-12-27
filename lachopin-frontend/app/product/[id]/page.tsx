@@ -196,7 +196,7 @@ export default async function ProductPage({ params }: Props) {
 
             <div className="mt-3 flex items-center gap-2 text-sm text-gray-500">
               <MapPin size={16} />
-              <span>La Habana, Cuba</span>
+              <span>Cuba</span>
               <span className="mx-1">•</span>
               <span>{new Date(product.createdAt).toLocaleDateString()}</span>
             </div>

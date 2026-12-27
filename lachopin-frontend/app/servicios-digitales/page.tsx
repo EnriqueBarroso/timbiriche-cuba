@@ -19,7 +19,7 @@ const services = [
 
 const packages = [
   { name: "Presencia Digital", audience: "Profesionales y pequeños negocios", features: ["Página de presentación", "Información y contacto", "Diseño adaptable a móviles"] },
-  { name: "Tienda Digital", audience: "Comercios que necesitan mostrar un catálogo", featured: true, features: ["Todo lo de Presencia Digital", "Catálogo organizado", "Hasta 30 productos iniciales", "Contacto directo por WhatsApp"] },
+  { name: "Tienda Digital", audience: "Comercios que necesitan mostrar un catálogo", featured: true, features: ["Todo lo de Presencia Digital", "Catálogo organizado", "Productos iniciales según lo acordado", "Contacto directo por WhatsApp"] },
   { name: "Tienda Personalizada", audience: "Negocios con necesidades específicas", features: ["Diseño y estructura a medida", "Funcionalidades según alcance", "Integraciones evaluadas por proyecto"] },
 ];
 
