@@ -10,12 +10,16 @@ interface OwnBusiness {
   isRestaurant: boolean;
 }
 
+/** loading: con sesión, buscando su tienda · unknown: la sesión aún no ha cargado (o no pudo cargar). */
+export type AccountKind = "guest" | "client" | "business" | "loading" | "unknown";
+
 const OwnBusinessContext = createContext<OwnBusiness | null>(null);
+const AccountKindContext = createContext<AccountKind>("unknown");
 
 // Negocio del usuario conectado, resuelto una sola vez para toda la web. Solo
 // decide qué botones se enseñan: los permisos los comprueba siempre la API.
 export function OwnBusinessProvider({ children }: { children: React.ReactNode }) {
-  const { userId, getToken } = useAuth();
+  const { isLoaded, userId, getToken } = useAuth();
   const [resolved, setResolved] = useState<{ userId: string; business: OwnBusiness | null } | null>(null);
 
   useEffect(() => {
@@ -45,10 +49,24 @@ export function OwnBusinessProvider({ children }: { children: React.ReactNode })
     [userId, resolved],
   );
 
-  return <OwnBusinessContext.Provider value={business}>{children}</OwnBusinessContext.Provider>;
+  let kind: AccountKind = "unknown";
+  if (isLoaded && !userId) kind = "guest";
+  else if (userId && resolved?.userId !== userId) kind = "loading";
+  else if (userId) kind = business?.slug ? "business" : "client";
+
+  return (
+    <OwnBusinessContext.Provider value={business}>
+      <AccountKindContext.Provider value={kind}>{children}</AccountKindContext.Provider>
+    </OwnBusinessContext.Provider>
+  );
 }
 
 /** Negocio del usuario conectado, o null si no tiene (o aún no se sabe). */
 export function useOwnBusiness() {
   return useContext(OwnBusinessContext);
+}
+
+/** Tipo de visitante, para decidir qué accesos se enseñan en los menús. */
+export function useAccountKind() {
+  return useContext(AccountKindContext);
 }
