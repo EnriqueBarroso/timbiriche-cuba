@@ -5,6 +5,7 @@ import { Link2, Package, Plus, Settings } from "lucide-react";
 import { toast } from "sonner";
 import type { ApiBusiness } from "@/lib/api";
 import { getSellerWhatsAppUrl } from "@/lib/contact";
+import CupRateForm from "@/components/CupRateForm";
 
 const ACTION =
   "flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-bold text-gray-800 transition-colors hover:bg-gray-50 active:scale-[0.98]";
@@ -26,10 +27,9 @@ export default function OwnerPanel({ business, wide = false }: { business: ApiBu
   return (
     <section
       aria-label="Gestión de tu tienda"
-      className={`rounded-2xl border border-black/10 bg-white p-4 shadow-sm ${
-        wide ? "lg:flex lg:items-center lg:justify-between lg:gap-8" : ""
-      }`}
+      className="rounded-2xl border border-black/10 bg-white p-4 shadow-sm"
     >
+      <div className={wide ? "lg:flex lg:items-center lg:justify-between lg:gap-8" : ""}>
       <div>
         <p className="font-black text-gray-900">Esta es tu tienda</p>
         <p className="mt-1 text-sm text-gray-600">
@@ -60,6 +60,8 @@ export default function OwnerPanel({ business, wide = false }: { business: ApiBu
           <Link2 size={16} /> Copiar enlace{wide ? "" : " para compartir"}
         </button>
       </div>
+      </div>
+      {business.slug && <CupRateForm slug={business.slug} rate={business.cupExchangeRate} />}
     </section>
   );
 }

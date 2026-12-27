@@ -11,6 +11,7 @@ import { Metadata } from "next"
 import { currentUser } from "@clerk/nextjs/server"
 import { checkIfFollowing } from '@/lib/actions'
 import { formatPrice, optimizeImage } from '@/lib/utils'
+import PriceFlip from '@/components/PriceFlip'
 import { ProductCard } from '@/components/ProductCard'
 import AddToCartButton from '@/components/AddToCartButton'
 import { getSellerWhatsAppUrl } from '@/lib/contact'
@@ -177,9 +178,12 @@ export default async function ProductPage({ params }: Props) {
 
             <div className="mt-4 flex items-baseline justify-between">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-extrabold text-blue-600">
-                  {formatPrice(product.price, currency)}
-                </span>
+                <PriceFlip
+                  amount={product.price}
+                  currency={currency}
+                  cupExchangeRate={product.business?.cupExchangeRate}
+                  className="text-3xl font-extrabold text-blue-600"
+                />
                 {hasVerifiedZelleContact && (
                   <span className="text-xs font-bold text-purple-600 bg-purple-50 px-2 py-1 rounded-md border border-purple-100 flex items-center gap-1">
                     <Wallet size={12} /> Acepta Zelle

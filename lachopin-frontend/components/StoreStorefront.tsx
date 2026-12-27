@@ -3,21 +3,20 @@
 import { useDeferredValue, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { BadgeCheck, Clock, ImageIcon, MapPin, MessageCircle, Search, Wallet, X } from "lucide-react";
+import { BadgeCheck, Clock, ImageIcon, MapPin, MessageCircle, Search, Star, Wallet, X } from "lucide-react";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
 import { formatPrice, optimizeImage } from "@/lib/utils";
 import { getCategoryLabel } from "@/lib/categories";
 import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
 import { isDemoBusiness } from "@/lib/demo";
+import { getHeaderStyle, getStoreColor } from "@/lib/store-theme";
 import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import AddToCartButton from "@/components/AddToCartButton";
 import DemoBadge from "@/components/DemoBadge";
 import EditOwnProductLink from "@/components/EditOwnProductLink";
 import FavoriteButton from "@/components/FavoriteButton";
 import OwnerPanel from "@/components/OwnerPanel";
-
-// Color del rótulo de la tienda. Todo lo que lleva color sale de aquí.
-const DEFAULT_ACCENT = "#1D4ED8";
+import PriceFlip from "@/components/PriceFlip";
 
 const SORTS = {
   recent: "Más recientes",
@@ -39,6 +38,8 @@ export default function StoreStorefront({ business }: { business: ApiBusiness })
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<Sort>("recent");
   const deferredQuery = useDeferredValue(query);
+  const [currency, setCurrency] = useState<"USD" | "CUP">("USD");
+  const hasPinned = business.products.some((product) => product.isPinned);
 
   const categories = useMemo(() => {
     const groups = new Map<string, { count: number; image?: string }>();
@@ -65,7 +66,8 @@ export default function StoreStorefront({ business }: { business: ApiBusiness })
       .sort((a, b) => {
         if (sort === "price_asc") return a.price - b.price;
         if (sort === "price_desc") return b.price - a.price;
-        return b.createdAt.localeCompare(a.createdAt);
+        // Los que destaca el dueño van delante.
+        return Number(!!b.isPinned) - Number(!!a.isPinned) || b.createdAt.localeCompare(a.createdAt);
       });
   }, [business.products, category, deferredQuery, sort]);
 
@@ -77,7 +79,7 @@ export default function StoreStorefront({ business }: { business: ApiBusiness })
   return (
     <div
       className="min-h-screen bg-white pb-12"
-      style={{ "--store-accent": DEFAULT_ACCENT } as CSSProperties}
+      style={{ "--store-accent": getStoreColor(business.themeColor) } as CSSProperties}
     >
       <StoreSign business={business} isDemo={isDemo} isOwner={isOwner} />
 
@@ -150,7 +152,9 @@ export default function StoreStorefront({ business }: { business: ApiBusiness })
                     className="h-11 w-full rounded-lg border border-gray-300 bg-white px-2 text-sm text-gray-900 focus:border-[var(--store-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--store-accent)]/25"
                   >
                     {Object.entries(SORTS).map(([value, label]) => (
-                      <option key={value} value={value}>{label}</option>
+                      <option key={value} value={value}>
+                        {value === "recent" && hasPinned ? "Destacados primero" : label}
+                      </option>
                     ))}
                   </select>
                 </label>
@@ -159,20 +163,25 @@ export default function StoreStorefront({ business }: { business: ApiBusiness })
           </div>
 
           <section aria-label="Productos" className="mx-auto max-w-[1600px] px-4 pt-6 md:px-8 md:pt-8">
-            <div className="mb-5 flex items-baseline justify-between gap-4">
-              <h2 className="text-xl font-black tracking-tight text-gray-900 md:text-2xl">
-                {category ? getCategoryLabel(category) : "Todos los productos"}
-              </h2>
-              <p className="shrink-0 text-sm text-gray-600" role="status">
-                {visibleProducts.length} {visibleProducts.length === 1 ? "producto" : "productos"}
-              </p>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+              <div className="flex items-baseline gap-3">
+                <h2 className="text-xl font-black tracking-tight text-gray-900 md:text-2xl">
+                  {category ? getCategoryLabel(category) : "Todos los productos"}
+                </h2>
+                <p className="shrink-0 text-sm text-gray-600" role="status">
+                  {visibleProducts.length} {visibleProducts.length === 1 ? "producto" : "productos"}
+                </p>
+              </div>
+              {!!business.cupExchangeRate && (
+                <CurrencySwitch rate={business.cupExchangeRate} value={currency} onChange={setCurrency} />
+              )}
             </div>
 
             {visibleProducts.length > 0 ? (
               <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 md:gap-x-5 lg:grid-cols-4 xl:grid-cols-5">
                 {visibleProducts.map((product, index) => (
                   <li key={product.id} className="flex">
-                    <StoreProduct product={product} business={business} isOwner={isOwner} eager={index < 5} />
+                    <StoreProduct product={product} business={business} isOwner={isOwner} eager={index < 5} currency={currency} />
                   </li>
                 ))}
               </ul>
@@ -210,7 +219,10 @@ function StoreSign({
   isDemo: boolean;
   isOwner: boolean;
 }) {
-  const cover = [business.coverImage, business.products[0]?.images[0]?.url].find(isHttpUrl);
+  const style = getHeaderStyle(business.headerStyle);
+  const cover =
+    style === "color" ? undefined : [business.coverImage, business.products[0]?.images[0]?.url].find(isHttpUrl);
+  const isPhoto = style === "photo" && !!cover;
   const contactUrl = isDemo
     ? getLaChopinWhatsAppUrl("Hola, he visto la tienda de ejemplo y quiero una para mi negocio en LaChopin.")
     : getSellerWhatsAppUrl(
@@ -219,19 +231,27 @@ function StoreSign({
       );
 
   return (
-    <header className={`grid bg-[var(--store-accent)] text-white ${cover ? "md:grid-cols-[3fr_2fr]" : ""}`}>
+    <header className={`relative grid bg-[var(--store-accent)] text-white ${
+        cover && !isPhoto ? "md:grid-cols-[3fr_2fr]" : ""
+      }`}
+    >
       {cover && (
-        <div className="relative h-32 sm:h-56 md:order-2 md:h-auto">
+        <div className={isPhoto ? "absolute inset-0" : "relative h-32 sm:h-56 md:order-2 md:h-auto"}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={optimizeImage(cover, 1200)}
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
           />
+          {isPhoto && <div className="absolute inset-0 bg-black/60" />}
         </div>
       )}
 
-      <div className="flex flex-col justify-center gap-4 px-4 py-5 md:gap-5 md:min-h-[340px] md:px-8 md:py-10 2xl:pl-[max(2rem,calc((100vw-1600px)/2+2rem))]">
+      <div
+        className={`relative flex flex-col justify-center gap-4 px-4 py-5 md:gap-5 ${
+          isPhoto ? "min-h-[300px] md:min-h-[420px]" : "md:min-h-[340px]"
+        } md:px-8 md:py-10 2xl:pl-[max(2rem,calc((100vw-1600px)/2+2rem))]`}
+      >
         <div className="flex items-center gap-3">
           {isHttpUrl(business.avatar) && (
             // eslint-disable-next-line @next/next/no-img-element
@@ -284,6 +304,43 @@ function StoreSign({
   );
 }
 
+function CurrencySwitch({
+  rate,
+  value,
+  onChange,
+}: {
+  rate: number;
+  value: "USD" | "CUP";
+  onChange: (currency: "USD" | "CUP") => void;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <p className="text-sm text-gray-600">1 USD = {formatPrice(rate, "CUP")}</p>
+      <div role="group" aria-label="Moneda de los precios" className="relative grid grid-cols-2 rounded-lg bg-gray-100 p-1">
+        <span
+          aria-hidden="true"
+          className={`absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-md bg-[var(--store-accent)] transition-transform duration-300 ease-out motion-reduce:transition-none ${
+            value === "CUP" ? "translate-x-full" : ""
+          }`}
+        />
+        {(["USD", "CUP"] as const).map((option) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={value === option}
+            onClick={() => onChange(option)}
+            className={`relative min-h-9 px-4 text-sm font-bold transition-colors duration-300 ${
+              value === option ? "text-white" : "text-gray-700 hover:text-gray-900"
+            }`}
+          >
+            {option}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function CategoryTab({
   label,
   count,
@@ -325,16 +382,17 @@ function StoreProduct({
   business,
   isOwner,
   eager,
+  currency,
 }: {
   product: ProductInBusiness;
   business: ApiBusiness;
   isOwner: boolean;
   eager: boolean;
+  currency: "USD" | "CUP";
 }) {
   const [imageFailed, setImageFailed] = useState(false);
   const image = product.images.find((item) => isHttpUrl(item.url))?.url;
   const href = `/product/${product.id}`;
-  const showCup = !!business.cupExchangeRate && product.currency !== "CUP";
   const contactUrl = getSellerWhatsAppUrl(
     business.phoneNumber,
     `Hola, vi *${product.title}* en la tienda de ${business.storeName} en LaChopin. ¿Podrías confirmarme si sigue disponible?`,
@@ -378,22 +436,22 @@ function StoreProduct({
             />
           </div>
         )}
-        {product.isFlashOffer && (
-          <span className="absolute left-2 top-2 rounded-md bg-gray-900 px-2 py-1 text-xs font-bold text-white">
-            Oferta
+        {(product.isPinned || product.isFlashOffer) && (
+          <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-gray-900 px-2 py-1 text-xs font-bold text-white">
+            {product.isPinned && <Star size={12} fill="currentColor" />}
+            {product.isPinned ? "Destacado" : "Oferta"}
           </span>
         )}
       </div>
 
       <div className="flex flex-1 flex-col pt-3">
-        <p className="text-lg font-black leading-none tracking-tight text-gray-900 md:text-xl">
-          {formatPrice(product.price, product.currency)}
-        </p>
-        {showCup && (
-          <p className="mt-1 text-sm text-gray-600">
-            {formatPrice(product.price * business.cupExchangeRate!, "CUP")}
-          </p>
-        )}
+        <PriceFlip
+          amount={product.price}
+          currency={product.currency}
+          cupExchangeRate={business.cupExchangeRate}
+          shown={currency}
+          className="w-fit text-lg font-black leading-none tracking-tight text-gray-900 md:text-xl"
+        />
         <h3 className="mb-3 mt-2 line-clamp-2 text-sm leading-snug text-gray-800 md:text-base">
           <Link href={href} className="hover:underline">{product.title}</Link>
         </h3>

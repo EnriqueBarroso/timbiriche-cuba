@@ -5,6 +5,7 @@ import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { isAdmin } from "@/lib/utils";
 import ImageOrUrlField from "./ImageOrUrlField";
+import StoreDesignFields from "./StoreDesignFields";
 
 export default async function EditBusinessPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -30,6 +31,7 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
   if (!business) notFound();
 
   const businessId = business.id;
+  const isRestaurant = business.isRestaurant;
 
   async function updateBusiness(formData: FormData) {
     "use server";
@@ -43,9 +45,12 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
       address: formData.get("address") as string,
       openTime: formData.get("openTime") as string,
       closeTime: formData.get("closeTime") as string,
-      cupExchangeRate: formData.get("cupExchangeRate")
-        ? Number(formData.get("cupExchangeRate"))
-        : undefined,
+      cupExchangeRate:
+        formData.get("showCup") === "on" ? Number(formData.get("cupExchangeRate")) || 0 : 0,
+      ...(!isRestaurant && {
+        themeColor: formData.get("themeColor") as string,
+        headerStyle: formData.get("headerStyle") as string,
+      }),
       acceptsZelle: formData.get("acceptsZelle") === "on",
       zelleEmail: formData.get("zelleEmail") as string,
     };
@@ -95,12 +100,21 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
 
               <ImageOrUrlField
                 fieldName="avatar"
-                label="Logo (Circular)"
+                label={isRestaurant ? "Logo (circular)" : "Logo (cuadrado)"}
                 initialValue={business.avatar || ""}
                 placeholder="https://..."
               />
             </div>
           </section>
+
+          {!isRestaurant && (
+            <StoreDesignFields
+              storeName={business.storeName}
+              coverImage={business.coverImage}
+              themeColor={business.themeColor}
+              headerStyle={business.headerStyle}
+            />
+          )}
 
           <section className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
             <div className="flex items-center gap-2 mb-2 text-red-600">
@@ -144,21 +158,34 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
               <h2 className="font-black uppercase text-xs tracking-widest">Tasa de Cambio</h2>
             </div>
 
-            <div>
-              <label className="block text-[10px] font-bold text-gray-400 uppercase mb-1 ml-1">CUP por 1 USD</label>
-              <input
-                name="cupExchangeRate"
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
-                defaultValue={business.cupExchangeRate ?? ""}
-                placeholder="Ej: 400"
-                className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl font-bold focus:ring-2 focus:ring-red-500 outline-none"
-              />
-              <p className="text-xs text-gray-400 mt-1 ml-1">
-                Cuántos CUP equivalen a 1 USD — usado para mostrar tus precios en ambas monedas.
-              </p>
+            <div className="group space-y-4">
+              <label className="flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  name="showCup"
+                  defaultChecked={!!business.cupExchangeRate}
+                  className="w-5 h-5 rounded accent-red-600"
+                />
+                <span className="font-bold text-sm text-gray-700">Mostrar mis precios también en CUP</span>
+              </label>
+
+              <div className="hidden group-has-[:checked]:block">
+                <label htmlFor="cupExchangeRate" className="block text-sm font-bold text-gray-700 mb-1">¿Cuántos CUP vale 1 USD hoy?</label>
+                <input
+                  id="cupExchangeRate"
+                  name="cupExchangeRate"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  defaultValue={business.cupExchangeRate || ""}
+                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl font-bold focus:ring-2 focus:ring-red-500 outline-none"
+                />
+                <p className="text-sm text-gray-600 mt-2">
+                  Este cambio lo pones tú y no se actualiza solo. Puedes mirar el del día en{" "}
+                  <a href="https://eltoque.com" target="_blank" rel="noopener noreferrer" className="font-semibold underline">elTOQUE</a>.
+                </p>
+              </div>
             </div>
           </section>
 

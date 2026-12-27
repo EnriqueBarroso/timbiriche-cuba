@@ -4,12 +4,12 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { MapPin, Clock, ShoppingBag, MessageCircle, ArrowLeft, Images } from "lucide-react";
 import type { ApiBusiness, ProductInBusiness } from "@/lib/api";
-import { formatDualPrice } from "@/lib/utils";
 import { getCategoryLabel } from "@/lib/categories";
 import AddToCartButton from "@/components/AddToCartButton";
 import DemoBadge from "@/components/DemoBadge";
 import EditOwnProductLink from "@/components/EditOwnProductLink";
 import OwnerPanel from "@/components/OwnerPanel";
+import PriceFlip from "@/components/PriceFlip";
 import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { getLaChopinWhatsAppUrl, getSellerWhatsAppUrl } from "@/lib/contact";
 import { isDemoBusiness } from "@/lib/demo";
@@ -274,8 +274,13 @@ function ProductCard({
       <div className="p-4 flex flex-col gap-1.5">
         <div className="flex items-start justify-between gap-3">
           <h3 className="font-bold text-gray-900 leading-snug">{product.title}</h3>
-          <span className="shrink-0 font-black text-right" style={{ color: TERRACOTTA }}>
-            {formatDualPrice(product.price, product.currency, business.cupExchangeRate)}
+          <span className="shrink-0" style={{ color: TERRACOTTA }}>
+            <PriceFlip
+              amount={product.price}
+              currency={product.currency}
+              cupExchangeRate={business.cupExchangeRate}
+              className="font-black"
+            />
           </span>
         </div>
         {product.description && (

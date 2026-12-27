@@ -21,6 +21,7 @@ export interface BusinessInProduct {
   rating: number;
   acceptsZelle: boolean;
   zelleEmail: string | null;
+  cupExchangeRate?: number | null;
 }
 
 export interface ApiProduct {
@@ -35,6 +36,8 @@ export interface ApiProduct {
   isSold: boolean;
   isPromoted: boolean;
   isFlashOffer: boolean;
+  /** Destacado en su propia tienda (lo decide el dueño). */
+  isPinned?: boolean;
   views: number;
   businessId: string;
   createdAt: string;
@@ -55,6 +58,8 @@ export interface ProductInBusiness {
   isSold: boolean;
   isPromoted: boolean;
   isFlashOffer: boolean;
+  /** Destacado en su propia tienda (lo decide el dueño). */
+  isPinned?: boolean;
   views: number;
   createdAt: string;
   images: ProductImage[];
@@ -81,6 +86,9 @@ export interface ApiBusiness {
   acceptsZelle: boolean;
   zelleEmail: string | null;
   cupExchangeRate: number | null;
+  /** Aspecto de su página: ver lib/store-theme.ts. */
+  themeColor?: string | null;
+  headerStyle?: string | null;
   createdAt: string;
   products: ProductInBusiness[];
   _count: {
@@ -154,6 +162,7 @@ export interface UpdateProductPayload {
   isPromoted?: boolean;
   isActive?: boolean;
   isFlashOffer?: boolean;
+  isPinned?: boolean;
   images?: string[];
 }
 
@@ -173,7 +182,10 @@ export interface UpdateBusinessPayload {
   isVerified?: boolean;
   isRestaurant?: boolean;
   isFeatured?: boolean;
+  /** 0 desactiva los precios en CUP. */
   cupExchangeRate?: number;
+  themeColor?: string;
+  headerStyle?: string;
 }
 
 // ---------------------------------------------------------------------------

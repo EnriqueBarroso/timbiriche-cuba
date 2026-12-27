@@ -65,7 +65,7 @@ export default async function BusinessProductsPage({ params }: Props) {
           </Link>
         </div>
 
-        <ProductsList products={products} slug={slug} cupExchangeRate={business.cupExchangeRate} />
+        <ProductsList products={products} slug={slug} cupExchangeRate={business.cupExchangeRate} canPin={!business.isRestaurant} />
       </div>
     </main>
   );
