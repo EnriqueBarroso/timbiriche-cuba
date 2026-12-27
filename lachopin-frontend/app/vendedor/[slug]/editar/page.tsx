@@ -5,6 +5,7 @@ import Link from "next/link";
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { isAdmin } from "@/lib/utils";
 import ImageOrUrlField from "./ImageOrUrlField";
+import CupRateFields from "./CupRateFields";
 import StoreDesignFields from "./StoreDesignFields";
 
 export default async function EditBusinessPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -158,35 +159,7 @@ export default async function EditBusinessPage({ params }: { params: Promise<{ s
               <h2 className="font-black uppercase text-xs tracking-widest">Tasa de Cambio</h2>
             </div>
 
-            <div className="group space-y-4">
-              <label className="flex items-center gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  name="showCup"
-                  defaultChecked={!!business.cupExchangeRate}
-                  className="w-5 h-5 rounded accent-red-600"
-                />
-                <span className="font-bold text-sm text-gray-700">Mostrar mis precios también en CUP</span>
-              </label>
-
-              <div className="hidden group-has-[:checked]:block">
-                <label htmlFor="cupExchangeRate" className="block text-sm font-bold text-gray-700 mb-1">¿Cuántos CUP vale 1 USD hoy?</label>
-                <input
-                  id="cupExchangeRate"
-                  name="cupExchangeRate"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  defaultValue={business.cupExchangeRate || ""}
-                  className="w-full p-3 bg-gray-50 border border-gray-200 rounded-2xl font-bold focus:ring-2 focus:ring-red-500 outline-none"
-                />
-                <p className="text-sm text-gray-600 mt-2">
-                  Este cambio lo pones tú y no se actualiza solo. Puedes mirar el del día en{" "}
-                  <a href="https://eltoque.com" target="_blank" rel="noopener noreferrer" className="font-semibold underline">elTOQUE</a>.
-                </p>
-              </div>
-            </div>
+            <CupRateFields rate={business.cupExchangeRate} />
           </section>
 
           <section className="bg-white p-6 rounded-3xl shadow-sm border border-gray-100 space-y-4">
