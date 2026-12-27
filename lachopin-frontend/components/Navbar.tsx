@@ -8,7 +8,7 @@ import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import { useFavorites } from "@/contexts/FavoritesContext";
 import { useCart } from "@/contexts/CartContext";
 import { formatPrice, optimizeImage } from "@/lib/utils";
-import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
+import { useAccountKind, useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -160,10 +160,20 @@ function NavbarContent() {
   // "Mis Productos" y "Ver mi tienda" necesitan el slug del negocio
   // del usuario autenticado para llevarlo directo a su propia página
   // (mismo mecanismo de resolución que se usaba antes por separado).
-  const businessSlug = useOwnBusiness()?.slug ?? null;
+  const ownBusiness = useOwnBusiness();
+  const businessSlug = ownBusiness?.slug ?? null;
+  const accountKind = useAccountKind();
 
-  // Sin negocio todavía: mandamos a /perfil, mismo fallback que ya usaba
-  // /mis-publicaciones cuando el perfil estaba incompleto.
+  // Un negocio añade productos, quien no tiene cuenta puede pedir su tienda y
+  // un cliente no ve ninguna de las dos cosas.
+  const sellLink = accountKind === "guest"
+    ? { href: "/vender", label: "Vender" }
+    : accountKind === "business" && businessSlug
+      ? ownBusiness?.isRestaurant
+        ? { href: `/vender/nuevo-plato?negocio=${businessSlug}`, label: "Añadir plato" }
+        : { href: `/vendedor/${businessSlug}/productos/nuevo`, label: "Añadir producto" }
+      : null;
+
   const goToMyProducts = () => {
     router.push(businessSlug ? `/vendedor/${businessSlug}/productos` : "/perfil");
   };
@@ -268,11 +278,13 @@ function NavbarContent() {
             </Link>
 
             {/* Vender (CTA) */}
-            <Button asChild variant="default">
-              <Link href="/vender">
-                <Plus className="h-4 w-4" /> Vender
-              </Link>
-            </Button>
+            {sellLink && (
+              <Button asChild variant="default">
+                <Link href={sellLink.href}>
+                  <Plus className="h-4 w-4" /> {sellLink.label}
+                </Link>
+              </Button>
+            )}
           </div>
 
           {/* Menú móvil (hamburguesa) */}
@@ -314,14 +326,28 @@ function NavbarContent() {
                 </Link>
               </SheetClose>
 
-              <SheetClose asChild>
-                <Link
-                  href="/vender"
-                  className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
-                >
-                  <Plus className="h-5 w-5 text-muted-foreground" /> Vender
-                </Link>
-              </SheetClose>
+              {/* Un negocio no tiene el carrito en la barra de abajo: aquí lo sigue teniendo a mano. */}
+              {accountKind === "business" && (
+                <SheetClose asChild>
+                  <Link
+                    href="/carrito"
+                    className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    <ShoppingCart className="h-5 w-5 text-muted-foreground" /> Carrito{cartCount > 0 ? ` (${cartCount})` : ""}
+                  </Link>
+                </SheetClose>
+              )}
+
+              {sellLink && (
+                <SheetClose asChild>
+                  <Link
+                    href={sellLink.href}
+                    className="flex items-center gap-3 px-3 py-3 rounded-2xl text-sm font-medium text-foreground hover:bg-muted transition-colors"
+                  >
+                    <Plus className="h-5 w-5 text-muted-foreground" /> {sellLink.label}
+                  </Link>
+                </SheetClose>
+              )}
 
               <SignedOut>
                 <SheetClose asChild>
@@ -338,23 +364,25 @@ function NavbarContent() {
           {/* Usuario */}
           <SignedIn>
             <UserButton afterSignOutUrl="/">
-              <UserButton.MenuItems>
-                <UserButton.Action
-                  label="Mis Productos"
-                  labelIcon={<ShoppingBag className="w-4 h-4" />}
-                  onClick={goToMyProducts}
-                />
-                <UserButton.Action
-                  label="Configurar Negocio"
-                  labelIcon={<Settings className="w-4 h-4" />}
-                  onClick={() => router.push("/vendedor/dashboard")}
-                />
-                <UserButton.Action
-                  label="Ver mi tienda"
-                  labelIcon={<Store className="w-4 h-4" />}
-                  onClick={goToMyStorefront}
-                />
-              </UserButton.MenuItems>
+              {accountKind === "business" && (
+                <UserButton.MenuItems>
+                  <UserButton.Action
+                    label="Mis Productos"
+                    labelIcon={<ShoppingBag className="w-4 h-4" />}
+                    onClick={goToMyProducts}
+                  />
+                  <UserButton.Action
+                    label="Configurar Negocio"
+                    labelIcon={<Settings className="w-4 h-4" />}
+                    onClick={() => router.push("/vendedor/dashboard")}
+                  />
+                  <UserButton.Action
+                    label="Ver mi tienda"
+                    labelIcon={<Store className="w-4 h-4" />}
+                    onClick={goToMyStorefront}
+                  />
+                </UserButton.MenuItems>
+              )}
             </UserButton>
           </SignedIn>
 

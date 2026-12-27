@@ -141,7 +141,7 @@ export default function CheckoutForm() {
                   {vendor.business?.storeName ?? (isUnassigned ? "Productos pendientes de asignación" : "Vendedor no disponible")}
                 </h3>
                 <p className={`mt-1 text-sm font-medium ${vendor.available ? "text-green-700" : "text-amber-800"}`}>
-                  {vendor.available ? "Datos comprobados · cuenta de WhatsApp no verificada" : "Pedido no disponible"}
+                  {vendor.available ? "Precios y disponibilidad comprobados ahora" : "Pedido no disponible"}
                 </p>
               </div>
               {!vendor.available && <ShieldAlert className="h-5 w-5 text-amber-600" aria-hidden="true" />}
@@ -154,7 +154,7 @@ export default function CheckoutForm() {
                   <li key={item.id} className="flex items-center justify-between gap-3 py-3 text-sm">
                     <span className="min-w-0 text-gray-800">{product?.title ?? item.title} <span className="text-gray-500">× {item.quantity}</span></span>
                     <span className="shrink-0 font-medium text-gray-900">
-                      {product ? formatPrice(product.price * item.quantity, product.currency) : "Precio pendiente de verificación"}
+                      {product ? formatPrice(product.price * item.quantity, product.currency) : "Precio por confirmar"}
                     </span>
                   </li>
                 );
@@ -162,7 +162,7 @@ export default function CheckoutForm() {
             </ul>
 
             <div className="flex justify-between border-t border-gray-100 pt-3 text-sm font-bold text-gray-900">
-              <span>Subtotal verificado</span>
+              <span>Total</span>
               <span>{totals.length ? totals.map(([currency, total]) => formatPrice(total, currency)).join(" · ") : "No disponible"}</span>
             </div>
 
@@ -193,7 +193,7 @@ export default function CheckoutForm() {
       <button type="button" onClick={() => { setRetry((value) => value + 1); setOpenMessage(""); }} className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:text-blue-900">
         <RefreshCw className="h-4 w-4" /> Volver a comprobar disponibilidad
       </button>
-      <p className="text-xs leading-relaxed text-gray-500">Los subtotales usan precios actuales de la API. Confirma disponibilidad, entrega y cualquier dato necesario directamente con cada vendedor.</p>
+      <p className="text-xs leading-relaxed text-gray-500">El pago y la entrega se acuerdan directamente con cada vendedor por WhatsApp.</p>
     </section>
   );
 }
