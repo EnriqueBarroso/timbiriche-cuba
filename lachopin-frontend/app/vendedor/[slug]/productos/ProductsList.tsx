@@ -7,6 +7,7 @@ import { formatDualPrice } from "@/lib/utils";
 import type { ApiProduct } from "@/lib/api";
 import AvailabilityToggle from "./AvailabilityToggle";
 import DeleteProductButton from "./DeleteProductButton";
+import PinToggle from "./PinToggle";
 
 const TERRACOTTA = "#B84C24";
 
@@ -35,9 +36,11 @@ interface Props {
   products: ApiProduct[];
   slug: string;
   cupExchangeRate?: number | null;
+  /** Los destacados solo se usan en la página de las tiendas. */
+  canPin: boolean;
 }
 
-export default function ProductsList({ products, slug, cupExchangeRate }: Props) {
+export default function ProductsList({ products, slug, cupExchangeRate, canPin }: Props) {
   const [search, setSearch] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todos");
 
@@ -109,7 +112,7 @@ export default function ProductsList({ products, slug, cupExchangeRate }: Props)
         ) : (
           <div className="flex flex-col gap-3">
             {filteredProducts.map((product) => (
-              <ProductRow key={product.id} product={product} slug={slug} cupExchangeRate={cupExchangeRate} />
+              <ProductRow key={product.id} product={product} slug={slug} cupExchangeRate={cupExchangeRate} canPin={canPin} />
             ))}
           </div>
         )}
@@ -122,10 +125,12 @@ function ProductRow({
   product,
   slug,
   cupExchangeRate,
+  canPin,
 }: {
   product: ApiProduct;
   slug: string;
   cupExchangeRate?: number | null;
+  canPin: boolean;
 }) {
   const image = product.images?.[0]?.url || null;
   const extraImages = (product.images?.length || 0) - 1;
@@ -165,6 +170,7 @@ function ProductRow({
       </div>
 
       <div className="flex flex-col gap-2 shrink-0">
+        {canPin && <PinToggle productId={product.id} title={product.title} initialIsPinned={!!product.isPinned} />}
         <AvailabilityToggle productId={product.id} initialIsSold={product.isSold} />
         <Link
           href={`/vendedor/${slug}/productos/${product.id}/editar`}

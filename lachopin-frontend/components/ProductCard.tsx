@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import FavoriteButton from "@/components/FavoriteButton";
 import AddToCartButton from "@/components/AddToCartButton";
+import PriceFlip from "@/components/PriceFlip";
 import EditOwnProductLink from "@/components/EditOwnProductLink";
 import { useOwnBusiness } from "@/contexts/OwnBusinessContext";
 import { Badge } from "@/components/ui/badge";
@@ -53,7 +54,6 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
   const mainImage = hasValidImage ? rawImageUrl : "/placeholder.png";
   const title = product.title || "Producto sin nombre";
   const price = product.price || 0;
-  const displayPrice = formatPrice(price, product.currency);
   const currency = product.currency || "USD";
 
   const business = product.business;
@@ -202,9 +202,12 @@ export function ProductCard({ product, compact = false, categoryLabel }: Product
               </span>
             ) : (
               <div className="flex items-baseline gap-1.5 flex-wrap">
-                <span className={`text-lg font-bold ${isSold ? "text-muted-foreground line-through" : "text-primary"}`}>
-                  {displayPrice}
-                </span>
+                <PriceFlip
+                  amount={price}
+                  currency={currency}
+                  cupExchangeRate={isSold ? null : business?.cupExchangeRate}
+                  className={`text-lg font-bold ${isSold ? "text-muted-foreground line-through" : "text-primary"}`}
+                />
                 {!isSold && isFlashOffer && (
                   <span className="flex items-center text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md text-[10px] font-black uppercase leading-none h-5">
                     Rebajado
