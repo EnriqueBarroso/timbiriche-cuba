@@ -142,7 +142,8 @@ export default function RootLayout({
           </OwnBusinessProvider>
 
           {/* Utilidades Globales */}
-          <Toaster position="bottom-center" richColors closeButton />
+          {/* En móvil sale por encima del menú y de la barra de compra del producto. */}
+          <Toaster position="bottom-center" mobileOffset={{ bottom: 152 }} richColors closeButton />
           <CookieNotice />
           <Analytics />
 
