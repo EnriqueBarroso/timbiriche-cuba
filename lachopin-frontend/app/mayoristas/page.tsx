@@ -15,7 +15,7 @@ import {
 
 export const metadata: Metadata = {
   title: { absolute: "LaChopin Empresas | Venta Mayorista en Cuba" },
-  description: "Encuentra proveedores, importadores y lotes al por mayor para abastecer tu Mipyme, paladar o negocio en Cuba.",
+  description: "Encuentra productos al por mayor para abastecer tu Mipyme, paladar o negocio en Cuba.",
 };
 
 export const dynamic = "force-dynamic";
@@ -64,12 +64,12 @@ export default async function MayoristasPage({ searchParams }: Props) {
             </span>
           </h1>
           <p className="text-slate-300 text-sm md:text-lg max-w-xl font-medium mb-8">
-            El portal exclusivo para Mipymes, hostales y paladares. Conecta directamente con importadores y compra lotes al por mayor.
+            Para Mipymes, hostales y paladares que compran al por mayor. Habla directo con cada proveedor por WhatsApp.
           </p>
 
           {/* Badges de confianza */}
           <div className="flex flex-wrap gap-4 text-xs md:text-sm font-semibold text-slate-300">
-            <div className="flex items-center gap-1.5"><PackageCheck size={18} className="text-amber-500"/> Lotes y Contenedores</div>
+            <div className="flex items-center gap-1.5"><PackageCheck size={18} className="text-amber-500"/> Venta al por mayor</div>
             <div className="flex items-center gap-1.5"><TrendingUp size={18} className="text-amber-500"/> Precios por Volumen</div>
             <div className="flex items-center gap-1.5"><ShieldCheck size={18} className="text-amber-500"/> Trato Directo</div>
           </div>
@@ -115,11 +115,11 @@ export default async function MayoristasPage({ searchParams }: Props) {
               </div>
               <h3 className="text-xl font-bold text-slate-800 mb-2">Vitrina en construcción</h3>
               <p className="text-slate-500 text-sm max-w-md mx-auto mb-6 px-4">
-                ¿Eres importador o fabricante? Sé el primero en publicar tus lotes al por mayor y conecta con cientos de negocios en Cuba.
+                ¿Vendes al por mayor? Escríbenos y creamos tu tienda en LaChopin.
               </p>
               <Link href="/vender" className="bg-slate-900 text-white px-8 py-3 rounded-xl text-sm font-bold hover:bg-slate-800 transition-all shadow-lg hover:shadow-xl hover:-translate-y-0.5 flex items-center gap-2">
                 <PackageCheck size={18} />
-                Publicar Lote Mayorista
+                Quiero vender al por mayor
               </Link>
             </div>
           )}

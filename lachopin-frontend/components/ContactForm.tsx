@@ -41,7 +41,7 @@ export default function ContactForm() {
             </div>
             <div className="flex items-center gap-4">
               <MapPin className="w-6 h-6 text-blue-200" />
-              <span>Cuba</span>
+              <span>Tiendas y negocios de Cuba</span>
             </div>
           </div>
         </div>

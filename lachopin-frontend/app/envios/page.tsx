@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Truck, ArrowLeft, Clock } from "lucide-react";
+import { Truck, MessageCircle } from "lucide-react";
 
 export default function ShippingPage() {
   return (
@@ -14,23 +14,23 @@ export default function ShippingPage() {
         </div>
         
         <h1 className="text-2xl font-bold text-gray-900 mb-2 relative z-10">
-          Envíos a Cuba
+          Envíos y entregas
         </h1>
         
         <div className="flex items-center justify-center gap-2 text-orange-600 font-bold bg-orange-50 py-1 px-3 rounded-full w-fit mx-auto mb-6">
-            <Clock size={16} />
-            <span className="text-sm">Próximamente</span>
+            <MessageCircle size={16} />
+            <span className="text-sm">Los acuerdas con el negocio</span>
         </div>
 
         <p className="text-gray-500 mb-8 leading-relaxed relative z-10">
-          Estamos trabajando para conectar a las agencias de envío más rápidas contigo. Muy pronto podrás gestionar tus envíos directamente desde LaChopin.
+          LaChopin no hace envíos. Pregunta por WhatsApp al negocio si entrega, cuánto cuesta y cuándo llega.
         </p>
 
         <Link 
           href="/" 
           className="block w-full py-3.5 bg-gray-900 text-white rounded-xl font-bold hover:bg-black transition-all active:scale-95"
         >
-          Volver a la tienda
+          Volver al inicio
         </Link>
       </div>
 
